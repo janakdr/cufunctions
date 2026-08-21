@@ -293,12 +293,14 @@ cu_estout = function(fit, vec, conf.int=0.95,minimal=F) {
       return(1.0)
     }
   }
-  est = suppressWarnings(cu_estimable(fit, vec, conf.int=conf.int))
+  esti = suppressWarnings(cu_estimable(fit, vec, conf.int=conf.int))
+  est = as.numeric(esti[1,]); names(est) = names(esti)
+  for (j in 1:7) est[j] = signif(est[j],3)
+  # str(esti); str(est)
   if (!minimal) {
-    cat(": ",signif(est[,1],3)," \u00B1 ",signif(est[,2],3),", p=",signif(est[,5],3),
-        ", CL=[",signif(est[,6],3),",",signif(est[,7],3),"]",sep="")
-    # cat(" (",vec,")",sep=" ")
+    cat(": ",est[1]," \u00B1 ",est[2],", p=",est[5],
+        ", CL=[",est[6],",",est[7],"]",sep="")
     cat("\n")
   }
-  return (est[,5])
+  return (est)
 }

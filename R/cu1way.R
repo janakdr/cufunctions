@@ -8,7 +8,7 @@
 #' @param scale ="frequency" (default) or "percent"
 #' @param dots =0 (default), 1 to display data on graph
 #' @param barcolor ="black" (default) for bar outline color
-#' @param barfill ="colors" (default) for bar fill color. Use fill="grey" ="black" etc for single color.
+#' @param barfill ="group1" (default) for bar fill color. Use fill="grey" ="black" etc for single color.
 #' @param casecontrol =F (default)/T if depvar has 2 levels control and case
 #' @param maxfor2 =5 (default)/x for max p-values on a line for categorical data
 #' @param g1order =NULL (default)/c("...") to reorder bars
@@ -19,7 +19,6 @@
 #' @param g1name =NULL to override name of group1
 #' @param title =NULL to override plot title
 #' @param caption =NULL (default)/"yes"/"caption text" to get caption ("yes" to list n's)
-#' @param minimal =F (default)/T for minimal console output and no graph
 #' @param padj ="none"(default), p-value adjustment for multiple comparisons, can be "bonferroni", "holm")
 #' @param pbart =0.05 (default)/x for Bartlett test threshold for variance homogeneity
 #' @param pnorm =0.05 (default)/x for normality test threshold
@@ -84,6 +83,7 @@
 #' @param fheight =NULL(default) or set to file height
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
+#' @param fromic special not for general use (for cuomics)
 
 #' @return returns nothing
 #' @examples
@@ -98,9 +98,9 @@
 #' @importFrom rlang .data
 #' @export
 cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="none",
-                  scale="frequency", dots=0, barcolor="black", barfill="colors", casecontrol=F,
+                  scale="frequency", dots=0, barcolor="black", barfill="group1", casecontrol=F,
                   maxfor2=5, g1order=NULL, psigcld=0, conf.int=0.95, refmean=NA,
-                  depname=NULL, g1name=NULL, title=NULL, caption=NULL, minimal=F,
+                  depname=NULL, g1name=NULL, title=NULL, caption=NULL,
                   padj="none", pbart=.01, pnorm=.01, chariqr=":",
                   pvpairs="std", pvypos=NULL, pvstinc=0.05, pvlab="p", 
                   pvprefix="p=", pvsize=NULL, chpvref="ref", pvspill=F,
@@ -117,7 +117,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
                   ticklength=NULL, xticks.by=NULL, yticks.by=NULL, 
                   titlejust="center", legheadsize=12, legtextsize = 10,
                   ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                  fheight=NULL, dpi=300, remove=NULL) 
+                  fheight=NULL, dpi=300, remove=NULL, fromic=F) 
 {
   cuf_apply_defaults(match.call(), environment())
   notgroup = function(namegp) {stop(namegp,
@@ -160,7 +160,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
   else if (!(plot %in% c("bar","box","violin","rod"))) {
     message("plot='",plot,"' no good. Taken to be 'bar'"); plot="bar"
   }
-  if (minimal) {irmean = 2; pnorm = 0}  # not needed any more, unlike in 2way
+  if (fromic) {irmean = 2; pnorm = 0}  # not needed any more, unlike in 2way
   else {nrowmax=16; irmean=3; irmed=9} # constants
   anyzneg = function(depv) {
     izneg = 1
@@ -212,7 +212,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
   nlev = nlevels(group1)
   g1names = levels(group1)
   if (is.character(depvar)) depvar = as.factor(depvar)
-  #if (is.factor(depvar) || !minimal) cat("\n",depname,"compared across",g1name,"groups\n\n")
+  #if (is.factor(depvar) || !fromic) cat("\n",depname,"compared across",g1name,"groups\n\n")
   if (is.null(title)) title=paste(depnact, "at",nlev,"levels of", g1name)
   groupvm = as.character(group1)  # solely for table0 to have column for missing group1
   for (i in 1:length(depvar)) { 
@@ -269,8 +269,8 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
     total.degf <- sum(degf)
     pooled.sd <- sqrt(sum(sdv^2 * degf)/total.degf)
   }
-  # cat("\nchariqr,minimal",chariqr,"' ",minimal)
-  if (minimal) {
+  # cat("\nchariqr,fromic",chariqr,"' ",fromic)
+  if (fromic) {
     dfn = cutable1(depvar,groupvm,compare=T,brief=T, minimal=T, pnosig=pnosig,
               depname=depname,g1name=g1name,plot="no",doAll=F,chariqr=chariqr)
     repou = dfn[[1]]; normTF = dfn[[2]]; pnormin = dfn[[3]]
@@ -305,9 +305,9 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
     repout[lenrep] = ifelse(pnormin<=pnorm,pnormin," "); repn[lenrep] = "pnormin"
     names(repout) = repn
     # print(repout)
-    return(repout) # no need to test on minimal further down
+    return(repout) # no need to test on fromic further down
   }
-  brief = ifelse(is.factor(depvar), F, minimal) # check this first
+  brief = ifelse(is.factor(depvar), F, fromic) # check this first
   dfn = cu_table0(depvar, groupvm, brief=brief, doAll=doAll, pnorm=pnorm, chariqr=chariqr)
   # print(dfn)
   df = dfn[[1]]; normTF = dfn[[2]]; pnormin = dfn[[3]]
@@ -319,7 +319,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
   }
   # cat("\ncaption:'",caption,"'",sep="")
   cat("\n",depname,"compared across",g1name,"groups\n")
-  if (!is.factor(depvar) || !minimal) printdfAll(df)
+  if (!is.factor(depvar) || !fromic) printdfAll(df)
   if (is.factor(depvar)) {
     #    desc = by(depvar, group1, summary.factor)
     df2 = data.frame(A = rep(0,nlevdep),stringsAsFactors = F)
@@ -332,7 +332,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
     colnames(df2) = levels(group1)
     chifish = cu_chi2fish(df2,""); # appropriate to include missing x?
     cat("\n"); print(df2)
-    if (minimal) casecon = T
+    if (fromic) casecon = T
     else {
       cat ("[Note that outcome is in rows (unlike in biomath.net/stat)\n")
       casecon = casecontrol
@@ -372,7 +372,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
     }
     cat("\n"); return(invisible())
   }
-  if (!minimal) {
+  if (!fromic) {
     cat("\nSkewness, Kurtosis & Normality testing not done if SD=0 or n<6 or n>4000 (or for All).",
         "\nNormality by Shapiro-Wilk, p-value shown if <0.1\n\n")
     if (ebars !=4) {
@@ -410,7 +410,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
       myaov$data.name = paste(depname,"by",g1name)
       print(myaov)
     }
-  } # end of !minimal
+  } # end of !fromic
   
   dsnomiss = stats::na.omit(data.frame(A=depvar,B=group1))
   if (ebars != 4) {
@@ -439,7 +439,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
     #  cat("\nbt[3],pval,nlevact,nmink,sumsq,sumlnsq,sumn1,chisq",
     #      as.numeric(bt[3]),pval,nlevact,nmink,sumsq,sumlnsq,sumn1,chisq)
     if(pval<pbart) pool.sd=F
-    if(pval<0.05 && !minimal) {
+    if(pval<0.05 && !fromic) {
     #  print(bt)
       message("Data fail the Bartlett test for homogeneity of variances (p=",
           signif(pval,digits=3)," for chi-sq=",signif(chisq,digits=3),
@@ -451,12 +451,12 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
            " redo cu1way adding pbart=x, where x<",signif(pval,digits=3))
     }
     if (pool.sd) { # consider printing pval matrix first, as in 2way
-      pairout = cupairwise.t(dsnomiss$A,dsnomiss$B,p.adjust=padj)
+      pairout = cupairwise.t(dsnomiss$A,dsnomiss$B,p.adjust.method=padj)
       #junk = pairout$p.value; cat("\njunk:"); print(junk)
       pairout$data.name = paste(depname,"compared across",nlem,g1name,
                           "groups",ifelse(padj=="none","using Fisher's LSD",""))
       pairout$method = paste(pairout$method,signif(pooled.sd,3))
-      if (!minimal) {
+      if (!fromic) {
         fit = stats::lm(depvar ~ group1)
         fit$call = paste(strcall,")",sep="")
         names(fit$coefficients) = coeffs
@@ -482,7 +482,7 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
       pairout = cupairwise.t(dsnomiss$A,dsnomiss$B,p.adjust=padj,pool.sd=F)
       pairout$data.name = paste(depname,"compared across",nlem,g1name,
                                 "groups by Welch's t (unequal variances)")
-      if (!minimal) {
+      if (!fromic) {
         cat("\n",g1name," comparisons using unequal variances\n\n",sep="")
         desc = by(dsnomiss$A,dsnomiss$B,cusum.default)
         npts = c(0); means = c(0); sds = c(0)
@@ -532,7 +532,8 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
     for (i in 2:nlev) {
       for (j in 1:(i-1)) {idu=idu+1; pvalues[i-1,j] = dunout$altP[idu]}
     }
-    if (!minimal) cat("\nPairwise comparisons using Dunn's all-pairs test",
+    if (!fromic) cat("\n         Pairwise comparisons of ",depname,
+                     " using Dunn's all-pairs test",
         "\n      (generalizes Wilcoxon rank-sum)\n\n")
     maxnch = min(12,max(nchar(g1names)))
     if (maxnch>7) cat(rep(" ",maxnch-7),sep="")
@@ -547,16 +548,17 @@ cu1way = function(depvar, group1, ebars=0, ordinal=NULL, plot="bar", ytrans="non
         else cat(sprintf("%.4f",pval)," ")
       }
     }
-    if (!minimal) cat("\n\nP value adjustment method:", padj,"\n") # pairwise.t puts it in object
+    if (!fromic) cat("\n\nP value adjustment method:", padj,"\n") # pairwise.t puts it in object
   }
-  if (!minimal) cat("Each p-value compares groups above and to the left\n\n")
-  if (!minimal && (plot!="no")) {
+  if (!fromic) cat("Each p-value compares groups above and to the left\n\n")
+  if (!fromic && (plot!="no")) {
     mapord = cu_mapord(g1order,group1,nlev) # isn't g1order NULL by now?
     letbar = cu_letbar(pvalues,psigcld,mapord,nlev,letleft=letleft,nletbarmax=nletbarmax)
     for (i in 1:length(depvar)) # clumsy code to deal with missing group values
       if (is.na(group1[i])) {depvar[i]=NA; group1[i]=g1names[1]}
     #cat("\npvalues"); print(pvalues)
-    pvstruc = cu_pvline(df,pvpairs,pvalues,nlev,1,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
+    pvstruc = cu_pvline(df,pvpairs,pvalues,nlev,1,nlev,
+                        c(1),pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                         letbar,pvypos,pvnshide,pvspill,chpvref,ebars,dots,yscale)
     # print(pvstruc)
     pvdf = pvstruc[[1]]; pvypos = pvstruc[[2]]; pvlab = pvstruc[[3]]

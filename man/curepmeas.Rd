@@ -4,7 +4,7 @@
 \alias{curepmeas}
 \title{Does repeated measures one- or two-way anova and post-hoc tests (format wide or long - 1/many lines for each subject)}
 \usage{
-curepmeas(dsgiven, dnam, repnam, fac2 = NULL, idnam = NULL, minimal = F,
+curepmeas(dsgiven, dnam, repnam, fac2 = NULL, idnam = NULL,
   interact = TRUE, partialF = TRUE, cov = NULL, ytrans = "none",
   maxlines = 0, mainx = 1, sumdiff = 1, scale = "frequency",
   scatter = "yes", ebars = 0, dots = 0, barcolor = "black",
@@ -28,7 +28,8 @@ curepmeas(dsgiven, dnam, repnam, fac2 = NULL, idnam = NULL, minimal = F,
   yticks.by = NULL, dodredge = T, usemod = 1, nmodshow = 16,
   nverscat = 2, nhorscat = 2, m.min = 1, m.max = 99, fixed = NULL,
   subset = as.expression(1), ftype = NULL, fname = NULL, fscale = NULL,
-  fwidth = NULL, fheight = NULL, dpi = 300, remove = NULL)
+  fwidth = NULL, fheight = NULL, dpi = 300, remove = NULL,
+  fromic = F)
 }
 \arguments{
 \item{dsgiven}{required: dataset}
@@ -40,8 +41,6 @@ curepmeas(dsgiven, dnam, repnam, fac2 = NULL, idnam = NULL, minimal = F,
 \item{fac2}{char-string of name of 2nd, non-repeated grouping factor (default NULL)}
 
 \item{idnam}{(to indicate long format) =char-string of name of ID/Subject variable (default NULL)}
-
-\item{minimal}{= FALSE (default), T or TRUE to suppress all output (for cuomics)}
 
 \item{interact}{=TRUE (default), F or FALSE for no interaction}
 
@@ -67,7 +66,7 @@ curepmeas(dsgiven, dnam, repnam, fac2 = NULL, idnam = NULL, minimal = F,
 
 \item{barcolor}{="black" (default) for bar outline color}
 
-\item{barfill}{="colors" (default) for bar fill color}
+\item{barfill}{=NULL (default, set to "group1" or "group2") for bar fill color}
 
 \item{plot}{="bar" (default) for bar graphs; "box" "violin" "rod" "no"}
 
@@ -228,6 +227,8 @@ curepmeas(dsgiven, dnam, repnam, fac2 = NULL, idnam = NULL, minimal = F,
 \item{dpi}{=300 (default) or set to desired resolution in dpi in file}
 
 \item{remove}{choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")}
+
+\item{fromic}{special not for general use (for cuomics)}
 }
 \value{
 one line of summary means/SDs and p-values, data if normvisit

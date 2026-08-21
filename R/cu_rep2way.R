@@ -11,11 +11,10 @@
 #' @param partialF =FALSE (default), T or TRUE for partial F vs simpler models
 #' @param mainx =1 (default), 2 to interchange the two factors in bar graph
 #' @param itrans type of transformation if any
-#' @param minimal = FALSE (default), T or TRUE to suppress all output (for cuomics)
 #' @param ebars =0 (default to be 1 or 4)/1/2/3 (post-hoc t, SD/SE/CL) or 4 (nonparametric, IQR) or -N (nonparm if any norm fail)
 #' @param dots =0 (default), 1 to display data on graph
 #' @param barcolor ="black" (default) for bar outline color
-#' @param barfill ="colors" (default) for fill color. "colors" for colors by group
+#' @param barfill ="group2" (default) for fill color. "colors" for colors by group
 #' @param plot ="bar" (default) for bar graphs; "box" "violin" "rod" "no"
 #' @param order =NULL (default)/c("...") to reorder bars
 #' @param psigcld =0 (no letters)/x for CLD letters on bars (any shared letter means P>psigcld, 0 for no letters)
@@ -79,6 +78,7 @@
 #' @param fheight =NULL(default) or set to file height
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
+#' @param fromic special not for general use (for cuomics)
 #' @return one line of summary means/SDs and p-values
 #' @examples
 #' # Internal function, not exported; called via curepmeas()
@@ -88,8 +88,8 @@
 #' cu_rep2way(TG, Diet, sex, ID, interact=FALSE)
 #' }
 cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
-                     interact=TRUE, partialF=FALSE, mainx=1, itrans, minimal=F,
-                     ebars=0, dots=0, barcolor="black", barfill="colors", plot="bar",
+                     interact=TRUE, partialF=FALSE, mainx=1, itrans,
+                     ebars=0, dots=0, barcolor="black", barfill="group2", plot="bar",
                      order=NULL, psigcld=0, conf.int=0.95, ddepn=NULL,
                      depname=NULL, g1name=NULL, g2name=NULL, pnorm=0.05,
                      pvpairs="std", pvypos=NULL, pvstinc=0.05, pvlab="p", 
@@ -106,7 +106,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
                      axiscolor=NULL, tickcolor=NULL, axisthick=NULL, tickthick=NULL,
                      ticklength=NULL, xticks.by=NULL, yticks.by=NULL, 
                      ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                     fheight=NULL,dpi=300,remove=NULL) 
+                     fheight=NULL,dpi=300,remove=NULL,fromic=F) 
 {
   partfout = function(fitlm,charstr) {
     ndf1 = fitlm$fixDF$X[1]; rse1 = stats::sigma(fitlm)
@@ -129,6 +129,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
   gp1 = nlevels(group1); gp2 = nlevels(group2)
   g1names = levels(group1); g2names = levels(group2)
   nlevboth12=nlevels(groupvar); bothnames = levels(groupvar);
+  # bothnames includes missing group combinations
   # print(g1names); print(g2names); print(bothnames)
   depnact = ifelse(itrans==2,substr(depname,7,nchar(depname)-1), depname)
   if (is.null(ddepn))
@@ -142,7 +143,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
   ds = data.frame(depvar, group1, group2, groupvar)
   df = cu_table0(depvar, groupvar, brief=F, doAll=F)[[1]]
   colnames(df)=bothnames
-  if (!minimal) {
+  if (!fromic) {
     cat("\n",ddepn,"\n")
     print(ddf)
     cat(depname,"\n")
@@ -225,11 +226,11 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
     # but what is CLD convention to indicate no comparisons between groups?
     if (is.null(title)) title=paste(depname, "across repeats of", g1name)
     if (ebars==4) {
-      if (!minimal) 
+      if (!fromic) 
       cat ("\nComparing each",g1name,"difference among",g2name,
            "groups\n     by Wilcoxon rank sum test with continuity correction\n")
       for (i1 in 1:gp1) {
-        if (!minimal) cat("\n",g1names[i1],"\n")
+        if (!fromic) cat("\n",g1names[i1],"\n")
         nlevm1 = gp2-1; pvalues = rep(-1,nlevm1*nlevm1); ipo = -1; i1b=gp2*(i1-1)
         for (i2 in 1:nlevm1) {
           for (j2 in (i2+1):gp2) {
@@ -239,7 +240,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
           }
           ipo = ipo+nlevm1
         }
-        if (!minimal) cu_pvalmatout(pvalues,g2names)
+        if (!fromic) cu_pvalmatout(pvalues,g2names)
       }
     }
   }
@@ -267,7 +268,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
       # #names(fit$coefficients$random) = c(g1name,ivar)
       # fit$call$fixed[2]=depname
       # fit$call$fixed[3]=g1name
-      if (!minimal) {
+      if (!fromic) {
         cat("\nRepeated measures anova: lme(",depname," ~ ",g1name,"+",g2name,
             "+",g1name,"*",g2name,", random=~1|Subject/",g1name,
             ", na.action=na.omit)\n",sep="")
@@ -276,16 +277,16 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
             g2name," group\n\n",sep="")
       }
       for (i2 in 1:gp2) {  # factor 1 effects at each level of factor 2
-        if (!minimal) cat(g2names[i2],"\n")
+        if (!fromic) cat(g2names[i2],"\n")
         if (i2>1) fac2zi = endg21 + (i2-2)*gp11
         for (i1 in 1:gp11) {  # comparing factor 1 levels
           for (j1 in (i1+1):gp1) {
             vec = c(rep(0,zeros))  # j1+i2 minus i1+i2
             vec[j1+endg01] = 1; if (i1 > 1) vec[i1+endg01] = -1
             if (i2 > 1) {vec[fac2zi+j1] = 1; if (i1 > 1) vec[fac2zi+i1] = -1}
-            if (!minimal) cat(g1names[j1],"minus",g1names[i1])
+            if (!fromic) cat(g1names[j1],"minus",g1names[i1])
             jpval = nlev12m1*((i1-1)*gp2+i2-1)+(j1-1)*gp2+i2-1
-            estpv = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
+            estpv = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
             pvalues[jpval] = estpv
             repout[jrepo] = ifelse (estpv <= pnosig, signif(estpv,3), " ")
             repn[jrepo] = paste("p(",g2names[i2],":",
@@ -294,9 +295,9 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
             #          cat("\n",i1,i2,j1,jpval)
           }
         }
-        if (!minimal) cat("\n")
+        if (!fromic) cat("\n")
       }
-      if (!minimal) cat(depname,": ",g2name," comparisons WITHIN AND BETWEEN ",
+      if (!fromic) cat(depname,": ",g2name," comparisons WITHIN AND BETWEEN ",
                 "repeats of ",g1name,"\n\n",sep="")
       npairsgp1 = (gp1*(gp1-1))/2;  ndifbar = gp2*npairsgp1
       nd2 = (ndifbar-1)**2; pvalsdiff = rep(NA,nd2)
@@ -304,16 +305,16 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
       for (i2 in 1:gp21) {  # comparing factor 2 levels
         if (i2>1) fac2zi = endg21 + (i2-2)*gp11
         for (j2 in (i2+1):gp2) {
-          if (!minimal) cat(g2names[j2],"minus",g2names[i2],"\n")
+          if (!fromic) cat(g2names[j2],"minus",g2names[i2],"\n")
           repnam = paste(":",g2names[j2],"vs",g2names[i2],")",sep="")
           fac2zj = endg21 + (j2-2)*gp11
           for (i1 in 1:gp1) {        # at each level of factor 1
             vec = c(rep(0,zeros))    # i1+j2 minus i1+i2
             vec[endg11+j2] = 1; if (i2 > 1) vec[endg11+i2] = -1
             if (i1>1) {vec[fac2zj+i1] = 1; if (i2 > 1) vec[fac2zi+i1] = -1}
-            if (!minimal) cat(g1names[i1]) 
+            if (!fromic) cat(g1names[i1]) 
             jpval = nlev12m1*((i1-1)*gp2+i2-1)+(i1-1)*gp2+j2-1
-            estpv = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
+            estpv = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
             pvalues[jpval] = estpv
             repout[jrepo] = ifelse (estpv <= pnosig, signif(estpv,3), " ")
             repn[jrepo] = paste("p(",g1names[i1],repnam,sep="")
@@ -326,8 +327,8 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
               vec = c(rep(0,zeros)) #(j1+j2 minus j1+i2)vs(i1+j2 minus i1+i2)
               vec[fac2zj+j1] = 1; if (i2 > 1) vec[fac2zi+j1] = -1
               if (i1>1) {vec[fac2zj+i1] = -1; if (i2 > 1) vec[fac2zi+i1] = 1}
-              if (!minimal) cat(g1names[j1],"minus",g1names[i1])
-              pvaldiff = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
+              if (!fromic) cat(g1names[j1],"minus",g1names[i1])
+              pvaldiff = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
               pvminint = min(pvminint,pvaldiff)
               #cat("\njbdif,i2,j2,pvaldiff:",jbdif,i2,j2,pvaldiff)
               pvalsdiff[jbdif+j2-i2-1] = pvaldiff
@@ -337,12 +338,12 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
               jbdif = jbdif+gp2*ndifbar
             }
           }
-          if (!minimal) cat("\n")
+          if (!fromic) cat("\n")
         }
       }
       repout[jrepo] = ifelse(pnormin<=pnorm,pnormin," "); repn[jrepo] = "pnormin"
       # cat("\nrepout:\n"); print(repout)
-      if (!minimal) {
+      if (!fromic) {
         message("Note: ",g2name," differences between repeats of ",g1name,
             " are same as\n      ",g1name," differences between ",g2name,
             " groups\ne.g., ",g2names[gp2]," minus ",g2names[gp21]," between ",
@@ -364,7 +365,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
               if (j2 > 1) {vec[endg11+j2] = 1;if (j1 > 1) vec[fac2zj+j1] = 1}
               if (i2 > 1) {vec[endg11+i2] = -1;if (i1 > 1) vec[fac2zi+i1] = -1}
               cat(bothnames[jpv],"minus",bothnames[ipv])
-              pvalues[jpval] = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
+              pvalues[jpval] = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
             }
           }
         }
@@ -374,7 +375,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
     else {
       fit = lme(depvar ~ group1+group2, random=~1|Subject/group1, na.action=stats::na.omit)
       names(fit$coefficients$fixed) = coeffs
-      if (!minimal) {
+      if (!fromic) {
         cat("Repeated measures anova: lme(",depname," ~ ",g1name,"+",g2name,
             ", random=~1|Subject/",g1name,", na.action=na.omit)\n",sep="")
         print(summary(fit))
@@ -384,22 +385,22 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
       for (i in 1:gp11) {
         for (j in (i+1):gp1) {
           vec=c(rep(0,zeros)); vec[j+endg01] = 1; if (i>1) vec[i+endg01] = -1
-          if (!minimal) cat(g1names[j], " minus ", g1names[i],sep="")
-          pvalue1[ipo+j] = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
+          if (!fromic) cat(g1names[j], " minus ", g1names[i],sep="")
+          pvalue1[ipo+j] = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
         }
         ipo = ipo+gp11
       }
-      if (!minimal) cat("\n",g2name," comparisons\n\n",sep="")
+      if (!fromic) cat("\n",g2name," comparisons\n\n",sep="")
       pvalue2 = rep(2,gp21*gp21); ipo = -1;
       for (i in 1:gp21) {
         for (j in (i+1):(gp2)) {
           vec=c(rep(0,zeros)); vec[j+endg11] = 1; if (i>1) vec[i+endg11] = -1
           cat(g2names[j], " minus ", g2names[i],sep="")
-          pvalue2[ipo+j] = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
+          pvalue2[ipo+j] = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
         }
         ipo = ipo+gp21
       }
-      if (!minimal) {
+      if (!fromic) {
         cat ("\nSummary of p-values by repeated measures anova and Fisher's LSD (post-hoc t)")
         cat("\n\n",depname,"compared across repeats of",g1name,"\n")
         cu_pvalmatout(pvalue1,g1names)
@@ -416,11 +417,11 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
     npairsgp1 = (gp1*(gp1-1))/2;  ndifbar = gp2*npairsgp1
     nd2 = (ndifbar-1)**2; pvalsdiff = rep(NA,nd2)  # above 2 to go with interact=T
     if (anyNA(depvar)) {
-      if (!minimal) message("Some missing data, so no overall p-value by Friedman.")
+      if (!fromic) message("Some missing data, so no overall p-value by Friedman.")
       dss = data.frame(Subject, depvar,group2,group1)
       #print(dss)
       rmw = stats::reshape(dss, direction="wide", idvar="Subject",timevar="group1", v.names="depvar")
-      if (!minimal) print(rmw)
+      if (!fromic) print(rmw)
       for (i in 1:nlevm1) {
         for (j in (i+1):(nlev)) {
           #print(dss[,i+1]); cat("\nj"); print(dss[,j+1])
@@ -435,7 +436,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
                               subset=group2 == g2names[i2])
         fried$data.name = paste(g2name,'=',g2names[i2],":",
                                 depname,"~",g1name, "| Subject")
-        if (!minimal) print (fried)
+        if (!fromic) print (fried)
         # oldw <- getOption("warn")
         # options(warn = -1)
         for (i1 in 1:gp11) {  # comparing factor 1 levels
@@ -464,11 +465,11 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
       }
     }
     # options(warn = oldw)
-    if (!minimal) cat ("\nSummary of p-values by Wilcoxon (signed-rank within ",
+    if (!fromic) cat ("\nSummary of p-values by Wilcoxon (signed-rank within ",
          g2name,", rank-sum between)", sep="")
   }
   if (interact) {
-    if (!minimal) {
+    if (!fromic) {
       cat("\n(For ",g2name," comparisons between repeats of ",
           g1name,", see above",sep="")
       if (ebars==4) cat("\n   before the multi-column table)")
@@ -483,7 +484,7 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
     }
   }
   names(repout) = repn #; print(repout)
-  if (minimal) return(repout)
+  if (fromic) return(repout)
   if (!is.na(refmean)) cat ("\nComparing each group mean to reference mean of",
                             refmean,"\n",pval1ts)
   if (ebars != 4 && partialF && interact) {
@@ -535,7 +536,9 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
   }
   if (interact) {
     if (mainx==1) {n1 = gp1; n2 = gp2} else {n1 = gp2; n2 = gp1}
-    pvstruc = cu_pvline(df,pvpairs,pvalues,n1,n2,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
+    pvalufull = pvalues; nlevboth = nlevboth12
+    pvstruc = cu_pvline(df,pvpairs,pvalufull,n1,n2,nlevboth,
+                        mapinto12,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                         letbar,pvypos,pvnshide,pvspill,chpvref,ebars,dots,yscale)
     # no good if nlevnom < nlev1*nlev2 due to missing combinations
     # cat("\npvstruc,pvlab,letbar:\n")
@@ -554,7 +557,9 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
     else if (yscale=="log10") ebars = 4  # to get median and iqr
     # if (is.null(pvtipl)) pvtipl = yrange*5e-5
     # cat("\npvlab:",pvlab)
-    pvstruc = cu_pvline(ddf,"all",pvalsdiff,npairsgp1,gp2,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
+    pvalufull = pvalsdiff
+    pvstruc = cu_pvline(ddf,"all",pvalufull,npairsgp1,gp2,nlevboth,
+                        mapinto12,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                         NULL,NULL,pvnshide,pvspill,chpvref,ebars,dots,"none")
     pvddf = pvstruc[[1]]; pvyposd = pvstruc[[2]]
     letbard = pvstruc[[5]]; pvtipd = pvtipl #pvstruc[[4]]*5e-5

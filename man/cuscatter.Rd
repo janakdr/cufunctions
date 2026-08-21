@@ -18,7 +18,7 @@ cuscatter(yvar, xvar, doline = T, showr2eqn = "both", minimal = F,
   tickthick = 0.5, ticklength = 1, xticks.by = NULL, yticks.by = NULL,
   titlejust = "center", legheadsize = 12, legtextsize = 10,
   ftype = NULL, fname = NULL, fscale = NULL, fwidth = NULL,
-  fheight = NULL, dpi = 300, remove = NULL)
+  fheight = NULL, dpi = 300, remove = NULL, fromic = F)
 }
 \arguments{
 \item{yvar}{required: dependent variable (y-axis)}
@@ -126,6 +126,8 @@ cuscatter(yvar, xvar, doline = T, showr2eqn = "both", minimal = F,
 \item{dpi}{=300 (default) or set to desired resolution in dpi in file}
 
 \item{remove}{choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")}
+
+\item{fromic}{special not for general use (for cuomics)}
 }
 \value{
 returns list with plot object, slope, intercept, pval, R^2

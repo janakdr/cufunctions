@@ -12,7 +12,7 @@
 #' @param plot ="bar" (default) for bar graphs; "box" "violin" "rod" "no"
 #' @param ytrans ="none" (default) to transform depvar: "sqrt" "log"
 #' @param barcolor ="black" (default) for bar outline color
-#' @param barfill ="lancet" (default) for colors by group ("lancet" for 2 factors, other journal options "aaas", "jco", "uchicago", "npg"
+#' @param barfill ="group2" (default) for colors by group 
 #' @param casecontrol =F (default)/T if depvar has 2 levels control and case
 #' @param maxfor2 =5 (default)/x for max p-values on a line for categorical data
 #' @param g1order =NULL (default) to reorder bars (1st Factor)
@@ -24,7 +24,6 @@
 #' @param g2name =NULL to override name of group2
 #' @param title =NULL to override plot title
 #' @param caption =NULL (default)/"yes"/"caption text" to get caption ("yes" to list n's)
-#' @param minimal =F (default)/T for minimal console output and no graph
 #' @param padj ="none"(default), p-value adjustment for multiple comparisons, can be "bonferroni", "holm")
 #' @param pbart =0.01 (default)/x for Bartlett test threshold for variance homogeneity
 #' @param pnorm =0.01 (default)/x for normality test threshold
@@ -88,6 +87,7 @@
 #' @param fheight =NULL(default) or set to file height
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
+#' @param fromic special not for general use (for cuomics)
 #' @return returns nothing
 #' @examples
 #' attach(NEJM)
@@ -102,9 +102,9 @@
 #' @export
 cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRUE, ordinal=NULL,
                   scale="frequency", ebars=0, dots=0, plot="bar", ytrans="none",
-                  barcolor="black", barfill="colors", casecontrol=F,
+                  barcolor="black", barfill="group2", casecontrol=F,
                   maxfor2=5, g1order=NULL, g2order=NULL, psigcld=0, conf.int=0.95,
-                  depname=NULL, g1name=NULL, g2name=NULL, title=NULL, caption=NULL, minimal=F,
+                  depname=NULL, g1name=NULL, g2name=NULL, title=NULL, caption=NULL,
                   padj="none", pbart=.01, pnorm=.01, chariqr=":", charamp="&",
                   pvpairs="std", pvypos=NULL, pvstinc=0.05, pvlab="p", 
                   pvprefix="p=", pvsize=NULL, chpvref="ref", pvspill=F,
@@ -121,7 +121,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
                   ticklength=NULL, xticks.by=NULL, yticks.by=NULL, 
                   titlejust="center", legheadsize=12, legtextsize = 10,
                   ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                  fheight=NULL, dpi=300, remove=NULL) 
+                  fheight=NULL, dpi=300, remove=NULL, fromic=F) 
 {
   cuf_apply_defaults(match.call(), environment())
   macmap = function() {
@@ -136,7 +136,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
       if (mapinto12[j12]>0) # reset mapinto12 just to skip missing combins
         {i = i+1; g12new[i] = ginnames[j12]; mapinto12[j12] = i}
     }
-    retm = NULL; retm$A = g12new; retm$B = mapinto12 #retm$C=map12toin
+    retm = NULL; retm$A = g12new; retm$B = mapinto12 #; retm$C=map12toin
     return(retm) 
   }
   notgroup = function(namegp) {stop(namegp,
@@ -188,8 +188,8 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
     else print(df, right=right)
   }
   pvalstr = function(pval) {
-    return(ifelse (pval > pnosig, "",
-           ifelse (pval < 0.001, "<.001", round(pval,3))))
+    pvaln = as.numeric(pval)
+    return(ifelse (pvaln > pnosig, "", pvaln))
   }
   Allfirst = F
   if (!is.logical(doAll)) {
@@ -204,7 +204,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
     message("plot='",plot,"' no good. Taken to be 'bar'"); plot="bar"
   }
   nrowmax = 16; irmean=3; irmed=9 # constants
-  # minimal needs SD to do Bartlett and pairwise.t
+  # fromic needs SD to do Bartlett and pairwise.t
   depsubdep = deparse(substitute(depvar))
   depsubg1 = deparse(substitute(group1)); depsubg2 = deparse(substitute(group2));
   if (is.numeric(group1)) {
@@ -276,18 +276,18 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
   groupvar = factor(paste(group1, group2, sep=charamp))
   ginnames = levels(groupint); nlevint = nlevels(groupint) #used only in macmap
   g12names = levels(groupvar); nlevboth12 = nlevels(groupvar)
-  # print(ginnames); print(g12names)
+  # cat("\ngin,g12:\n"); print(ginnames); print(g12names)
   macret = macmap()
-  g12names = macret$A; mapinto12 = macret$B # ; map12toin= macret$C
-  # print(ginnames); print(g12names)
+  g12names = macret$A; mapinto12 = macret$B  #; map12toin= macret$C
+  # cat("\ngin,g12:\n"); print(ginnames); print(g12names)
   groupvar = factor(groupvar, levels=g12names)
-  # print(levels(groupvar))
-  # cat("\n"); print(mapinto12) #; cat("\n"); print(map12toin)
-  #print(group1); print(group2); print(groupvar)
+  # cat("\ngroupvar levels:\n"); print(levels(groupvar))
+  # cat("\nmapinto12:\n"); print(mapinto12) #; cat("\n"); print(map12toin)
+  # cat("\ng1,g2,gv:\n"); print(group1); print(group2); print(groupvar)
   nameboth12 = paste(g1name,charamp,g2name,sep="")
   if (is.null(title)) 
     title=paste(depnact, "at",nlevboth12,"levels of", nameboth12)
-  if (!minimal) cat("\n",depname,"compared across",nlevboth12,nameboth12,"groups\n\n")
+  if (!fromic) cat("\n",depname,"compared across",nlevboth12,nameboth12,"groups\n\n")
   # move cat( to later as in 1way?
   # don't have code as in 1way to show missing x's
   nlem = nlevboth12 # nlem = nlevels(groupvm)
@@ -332,9 +332,9 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
   #colnames(df)=c(levels(groupvm),"All")
   brief = ifelse(is.factor(depvar), F, F) # check this first
   dfn = cu_table0(depvar, groupvar, brief=brief, doAll=doAll, pnorm=pnorm, chariqr=chariqr)
-  df = dfn[[1]]; normTF = dfn[[2]]; pnormin = dfn[[3]]
+  df = dfn[[1]]; normTF = dfn[[2]]; pnormin = dfn[[3]] # df used below
   colnames(df)=c(g12names,"All")
-  if (minimal) { # assume not factor, no missing groups
+  if (fromic) { # assume not factor, no missing groups
     lenrep = 2 + nlevboth12 # *(nlevboth12+1) # 2 for name, pnormin
     if (interact) lenrep = lenrep+ nlevboth12*(nlev1+nlev2-2)
     # n2*(g1 combns) + n1*(g2 combns) = n1n2*(n1+n2-1)  times 2
@@ -347,7 +347,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
     repout[1] = depname; repn[1] = "Variable"; jrepo = 2
     # print(repou)
     dfnbr = cu_table0(depvar, groupvar, brief=T, doAll=doAll, pnorm=pnorm, chariqr=chariqr)
-    dfbr = dfnbr[[1]] 
+    dfbr = dfnbr[[1]] # brief=T -> table0 loads mean/sd or median/iqr
     for (ig1 in 1:nlevboth12) { #mean/median sd/iqr
       repout[jrepo] = dfbr[2,ig1]; repout[jrepo+1] = dfbr[3,ig1] 
       repnam = names(dfbr)[ig1]
@@ -365,9 +365,9 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
   #cat("\ncaption:'",caption,"'",sep="")
   # print(depvar); print(groupvar); print(group1); print(group2)
   dsnomiss = stats::na.omit(data.frame(A=depvar,B=groupvar,C=group1,D=group2))
-  if (!minimal)
+  if (!fromic)
    {cat(depname,"\n"); if (!is.factor(depvar)) printdfAll(df)}
-  if (is.factor(depvar)) {
+  if (is.factor(depvar)) {  #deal with no data for some combin(s)
     #    desc = by(depvar, groupvar, summary.factor)
     df2 = data.frame(A = rep(0,nlevdep),stringsAsFactors = F)
     #    df2 = matrix(nrow=nlevels(depvar),ncol=nlevboth12)
@@ -379,7 +379,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
     colnames(df2) = levels(groupvar); nlev = nlevboth12 #need?
     chifish = cu_chi2fish(df2,"");
     cat("\n"); print(df2)   # needed?
-    if (minimal) casecon = T
+    if (fromic) casecon = T
     else {
       cat ("[Note that outcome is in rows (unlike in biomath.net/stat)\n")
       casecon = casecontrol
@@ -412,7 +412,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
                    ifelse(jdep>idep, levels(depvar)[jdep], paste(chgtnot,deplevi))),sep="")),
             " in:",sep="")
         for (i2 in 1:nlev2) {  # factor 1 effects at each level of factor 2
-          cat("\n ",g2names[i2])
+          cat("\n ",g2names[i2])  #deal with no data for some combin(s)
           for (i1 in 1:nlev11) {  # comparing factor 1 levels
             iin = (i1-1)*nlev2 + i2; i1i2 = mapinto12[iin]
             if (i1i2 > 0) for (j1 in (i1+1):nlev1) {   # j1+i2 minus i1+i2
@@ -466,8 +466,8 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
     cat ("\n"); return(invisible())
   }  
 
-  nlevnom = nlevels(dsnomiss$B) # not correct with missing combinations
-  if (!minimal) {
+  nlevnom = nlevels(dsnomiss$B) # ok (5/26) with missing combinations
+  if (!fromic) {
     cat("\nSkewness, Kurtosis & Normality testing not done if SD=0 or n<6 or n>4000 (or for All).",
         "\nNormality by Shapiro-Wilk, p-value shown if <0.1\n\n")
     if (ebars !=4) {
@@ -492,7 +492,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
       } # code parallels cu1way
       else if (ebars<=0) ebars = min(3,max(1,-ebars))
     } # end of ebars != 4
-  } # end of !minimal
+  } # end of !fromic
   if (ebars != 4) {
     pool.sd=T
     nlevact = 0; nmink = 0; chisq = 0; sumsq = 0; sumlnsq = 0; sumn1 = 0
@@ -519,7 +519,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
     #  cat("\nbt[3],pval,nlevact,nmink,sumsq,sumlnsq,sumn1,chisq",
     #      as.numeric(bt[3]),pval,nlevact,nmink,sumsq,sumlnsq,sumn1,chisq)
     if(pval<pbart) pool.sd=F
-    if(pval<0.05 && !minimal) {
+    if(pval<0.05 && !fromic) {
       #  print(bt)
       message("Data fail the Bartlett test for homogeneity of variances (p=",
           signif(pval,digits=3)," for chi-sq=",signif(chisq,digits=3),
@@ -531,7 +531,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
            " redo cu2way adding pbart=x, where x<",signif(pval,digits=3))
     }
     if (pool.sd) {
-      pairout = cupairwise.t(dsnomiss$A,dsnomiss$B,p.adjust=padj)
+      pairout = cupairwise.t(dsnomiss$A,dsnomiss$B,p.adjust.method=padj)
       g <- factor(dsnomiss$B)
       s <- tapply(dsnomiss$A, g, stats::sd, na.rm = TRUE)
       n <- tapply(!is.na(dsnomiss$A), g, sum)
@@ -547,7 +547,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
       pairout$data.name = paste(depname,"compared across",nlevnom,
                                 "groups by Welch's t (unequal variances)")
     }
-    if (!minimal) {
+    if (!fromic) {
       print(pairout)
       cat("Each p-value compares groups above and to the left\n")
     }
@@ -567,12 +567,12 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
       names(fit$coefficients) = coeffs
       zeros = nlev1+nlev2-1; endg01 = 0; endg11 = endg01+nlev11; endg21 = zeros-1
     }
-    if (!minimal) print(summary(fit))
+    if (!fromic) print(summary(fit))
     if (pool.sd) if (interact) { #ok to use regression for contrasts
-      if (!minimal) cat(g1name," comparisons of ",depname,
+      if (!fromic) cat(g1name," comparisons of ",depname,
               " within each ",g2name," group\n\n",sep="")
       for (i2 in 1:nlev2) {  # factor 1 effects at each level of factor 2
-        if (!minimal) cat(g2names[i2],"\n")
+        if (!fromic) cat(g2names[i2],"\n")
         for (i1 in 1:nlev11) {  # comparing factor 1 levels
           iin = (i1-1)*nlev2 + i2; i1i2 = mapinto12[iin]
           if (i1i2 > 0) for (j1 in (i1+1):nlev1) {   # j1+i2 minus i1+i2
@@ -580,9 +580,9 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
             if (j1i2 > 0) {
               vec = c(rep(0,zeros)); if (i1i2 > 1) vec[i1i2] = -1
               if (j1i2 > 1) vec[j1i2] = 1
-              if (!minimal) cat(g1names[j1],"minus",g1names[i1])
-              pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
-              if (minimal) {
+              if (!fromic) cat(g1names[j1],"minus",g1names[i1])
+              pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
+              if (fromic) {
                 repn[jrepo] = paste(g2names[i2],":",
                           g1names[j1]," v ",g1names[i1],sep="")
                 repout[jrepo] = pvalstr(pvrepo); jrepo = jrepo+1
@@ -590,22 +590,22 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
             }
           }
         }
-        if (!minimal) cat("\n")
+        if (!fromic) cat("\n")
       }
-      if (!minimal) cat("\n",g2name," comparisons of ",depname,
+      if (!fromic) cat("\n",g2name," comparisons of ",depname,
           " within and between ",g1name," groups\n\n",sep="")
       for (i2 in 1:nlev21) {  # comparing factor 2 levels
         for (j2 in (i2+1):nlev2) {
-          if (!minimal) cat(g2names[j2],"minus",g2names[i2],"\n")
+          if (!fromic) cat(g2names[j2],"minus",g2names[i2],"\n")
           for (i1 in 1:nlev1) {        # at each level of factor 1
             iin = (i1-1)*nlev2 + i2; i1i2 = mapinto12[iin]
             jin = (i1-1)*nlev2 + j2; i1j2 = mapinto12[jin]
             if (i1i2 > 0 && i1j2 > 0) { # i1+j2 vs i1+i2
               vec = c(rep(0,zeros)); if (i1i2 > 1) vec[i1i2] = -1
               if (i1j2 > 1) vec[i1j2] = 1
-              if (!minimal) cat(g1names[i1])
-              pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
-              if (minimal) {
+              if (!fromic) cat(g1names[i1])
+              pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
+              if (fromic) {
                 repn[jrepo] = paste(g1names[i1],":",
                          g2names[j2]," v ",g2names[i2],sep="")
                 repout[jrepo] = pvalstr(pvrepo); jrepo = jrepo+1
@@ -624,21 +624,21 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
                 if (i1j2 > 1) vec[i1j2] = -1
                 if (j1i2 > 1) vec[j1i2] = -1
                 if (j1j2 > 1) vec[j1j2] = 1
-                if (!minimal) cat(g1names[j1],"minus",g1names[i1])
-                pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
-                if (minimal) {
+                if (!fromic) cat(g1names[j1],"minus",g1names[i1])
+                pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
+                if (fromic) {
                   repn[jrepo] = paste(g2names[j2]," v ",g2names[i2],
                                   ":",g1names[j1], "-", g1names[i1],sep="")
                   repout[jrepo] = pvalstr(pvrepo); jrepo = jrepo+1
                 }
-                pvminint = min(pvminint, pvrepo)
+                pvminint = min(pvminint, as.numeric(pvrepo))
               }
             }
           }
-          if (!minimal) cat("\n")
+          if (!fromic) cat("\n")
         }
       }
-      if (!minimal) {
+      if (!fromic) {
         cat("Note:",g2name,"differences between",g1name,
           "groups are same as\n     ",g1name,"differences between",g2name,
           "groups\ne.g.,",g2names[nlev2],"minus",g2names[nlev21],"between",
@@ -651,37 +651,37 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
       }
     }  # end of interact=T
     else {
-      if (!minimal) cat(g1name," comparisons of ",
+      if (!fromic) cat(g1name," comparisons of ",
                         depname,"\n\n",sep="")
       for (i in 1:nlev11) {
         for (j in (i+1):nlev1) {
           vec=c(rep(0,zeros)); vec[j+endg01] = 1; if (i>1) vec[i+endg01] = -1
-          if (!minimal) cat(g1names[j], " minus ", 
+          if (!fromic) cat(g1names[j], " minus ", 
                             g1names[i],sep="")
-          pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
-          if (minimal) {
+          pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
+          if (fromic) {
             repn[jrepo] = paste(
                          g1names[j]," v ",g1names[i],sep="")
             repout[jrepo] = pvalstr(pvrepo); jrepo = jrepo+1
           }
         }
       }
-      if (!minimal) cat("\n",g2name," comparisons of ",
+      if (!fromic) cat("\n",g2name," comparisons of ",
                         depname,"\n\n",sep="")
       for (i in 1:nlev21) {
         for (j in (i+1):(nlev2)) {
           vec=c(rep(0,zeros)); vec[j+endg11] = 1; if (i>1) vec[i+endg11] = -1
-          if (!minimal) cat(g2names[j], " minus ",
+          if (!fromic) cat(g2names[j], " minus ",
                             g2names[i],sep="")
-          pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
-          if (minimal) {
+          pvrepo = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
+          if (fromic) {
             repn[jrepo] = paste(
               g2names[j]," v ",g2names[i],sep="")
             repout[jrepo] = pvalstr(pvrepo); jrepo = jrepo+1
           }
         }
       }
-      if (!minimal) cat("\n")
+      if (!fromic) cat("\n")
     }  # end of interact=F
     else { # unequal variances, no pooled.sd
       cat(nameboth12," comparisons of ",depname,
@@ -707,7 +707,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
             }
           }
         }
-        if (!minimal) cat("\n")
+        if (!fromic) cat("\n")
       }
       savmud = c(0); savsed = c(0); savndf = c(0)
       cat("\n",g2name," comparisons of ",depname,
@@ -739,14 +739,14 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
               }
             }
           }
-          if (!minimal) cat("\n")
+          if (!fromic) cat("\n")
         }
       }
       if (interact && pvminint > 0.05)
         cat("Smallest interaction p-value is",signif(pvminint,3),
             "\nYou may wish to try a non-interaction anova (interact=F)\n")
     } # end unequal variances
-    if (minimal) {
+    if (fromic) {
       repout[jrepo] = ifelse(pnormin<=pnorm,pnormin," ")
       repn[jrepo] = "pnormin"
       # cat("\nlenrep,jrepo,repn,repout:",lenrep, jrepo,"\n")
@@ -791,8 +791,9 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
     for (i in 2:nlevnom) {  # 2/25 check that the logic is correct
       for (j in 1:(i-1)) {idu=idu+1; pvalues[i-1,j] = dunout$altP[idu]}
     }
-    if (!minimal) cat("\n         Pairwise comparisons of ",depname,
-                      " using Dunn's all-pairs test\n\n")
+    if (!fromic) cat("\n         Pairwise comparisons of ",depname,
+                      " using Dunn's all-pairs test",
+        "\n      (generalizes Wilcoxon rank-sum)\n\n")
     g12names = levels(dsnomiss$B) # used in Dunn to print out p-values
     maxnch = min(12,max(nchar(g12names)))
     if (maxnch>7) cat(rep(" ",maxnch-7),sep="")
@@ -807,19 +808,36 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
         else cat(sprintf("%.4f",pval)," ")
       }
     }
-    if (!minimal) cat("\n\nP value adjustment method:", padj,
+    if (!fromic) cat("\n\nP value adjustment method:", padj,
         "\nEach p-value compares groups above and to the left\n\n")
   }
-  if (!minimal && (plot!="no")) {
+  # cat ("\npvalues:\n"); print(pvalues)
+  nlevboth = nlev1*nlev2  # why not nlevboth12??
+  if (!fromic && (plot!="no")) {
+    if (nlevnom == nlevboth) pvalufull = pvalues
+    else {
+      nm1 = nlevboth-1
+      pvalufull = matrix(c(rep(1,nm1*nm1)),nrow=nm1,ncol=nm1)
+      for (jc in 1:nm1) {
+        jm = mapinto12[jc]
+        if (jm > 0) for (ic in jc:nm1) {
+          im = mapinto12[ic+1]
+          if (im > 0) pvalufull[ic,jc] = pvalues[im-1,jm]
+        }
+      }
+    }
+    # cat ("\npvalufull:\n"); print(pvalufull)
     mapord = cu_mapor2(g1order,g1names,nlev1,nlev2,nlevnom)
-    #cat ("\npreletbar",nrow(pvalues),nlevnom)
-    letbar = cu_letbar(pvalues,psigcld,mapord,nrow(pvalues)+1,letleft=letleft,nletbarmax=nletbarmax)
+    #cat ("\npreletbar",nrow(pvalufull),nlevnom)
+    letbar = cu_letbar(pvalufull,psigcld,mapord,nrow(pvalufull)+1,letleft=letleft,nletbarmax=nletbarmax)
     #noneed: if (psigcld > 0) letbar = cu_letbugfix(letbar,g1name,nlev1,nlev2)
     # cat ("\npostletbar")
-    pvstruc = cu_pvline(df,pvpairs,pvalues,nlev1,nlev2,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
+    map1to1 = c(rep(1,nlevboth))
+    for (i in 1:nlevboth) map1to1[i] = i
+    #pvstruc = cu_pvline(df,pvpairs,pvalues,nlev1,nlev2,nlevboth12,
+    pvstruc = cu_pvline(df,pvpairs,pvalufull,nlev1,nlev2,nlevboth,
+                        mapinto12,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                         letbar,pvypos,pvnshide,pvspill,chpvref,ebars,dots,yscale)
-    # no good if nlevnom < nlev1*nlev2 due to missing combinations
-    # have cutable0 put in columns for missing groups
     #print(pvstruc)
     pvdf = pvstruc[[1]]; pvypos = pvstruc[[2]]; pvlab = pvstruc[[3]]
     yrange = pvstruc[[4]]; letbar = pvstruc[[5]]
@@ -832,6 +850,7 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
     }
     else if (yscale=="log10") ebars = 4  # to get median and iqr
     if (is.null(pvtipl)) pvtipl = yrange*1e-5
+    # old barfill ("lancet" for 2 factors, other journal options "aaas", "jco", "uchicago", "npg"
     p <- cu_plot2("cu2way",depvar,group1,group2,nlev1,nlev2, g1order, g1name, depnact, g2name, title,
                   plot=plot, linetype=linetype, linesize=linesize,
                   letbar=letbar, ebars=ebars, dots=dots, barcolor=barcolor, barfill=barfill,

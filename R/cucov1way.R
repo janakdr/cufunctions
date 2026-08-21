@@ -59,6 +59,7 @@
 #' @param fheight =NULL(default) or set to file height
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
+#' @param fromic special not for general use (for cuomics)
 #' @return returns nothing
 #' @examples
 #' attach(NEJM)
@@ -83,7 +84,7 @@ cucov1way = function(depvar, covar, group1, xs=NULL, breakpt=F,
                      ticklength=NULL, xticks.by=NULL, yticks.by=NULL, 
                      titlejust="center", legheadsize=12, legtextsize = 10,
                      ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                     fheight=NULL, dpi=300, remove=NULL) {
+                     fheight=NULL, dpi=300, remove=NULL, fromic=F) {
   cuf_apply_defaults(match.call(), environment())
   toomanycov = function(namegp) {stop(namegp,
      " cannot be a group variable as numeric with ",nlev," levels.",
@@ -97,8 +98,9 @@ cucov1way = function(depvar, covar, group1, xs=NULL, breakpt=F,
     return(pval)
   }
 
-  ifplot = T; ifcons = T
-  if (plotcons != "yes") if (plotcons=="plot") ifcons = F
+  ifplot = T; ifcons = T 
+  if (fromic) ifplot = F # 
+  else if (plotcons != "yes") if (plotcons=="plot") ifcons = F
   else if (plotcons=="cons") ifplot = F
   else cat ("\nno good plotcons:",plotcons,". only 'yes' 'plot' or 'cons'")
   depsubdep = deparse(substitute(depvar)); depsubcov = deparse(substitute(covar))
@@ -117,11 +119,9 @@ cucov1way = function(depvar, covar, group1, xs=NULL, breakpt=F,
       "??? cucov1way is for only one factor. Did you intend cucov2way?\n")
   if (length(ebars)>1) stop("\n",deparse(substitute(ebars)),
     "??? cucov1way is for only one factor. Did you intend cucov2way?\n")
-  if (length(depvar) != length(group1) || length(depvar) != length(covar)) {
-    message("#observations of dependent variable, covariate and group factors not equal: ",
+  if (length(depvar) != length(group1) || length(depvar) != length(covar))
+    stop("\nquitting:\n#observations of dependent variable, covariate and group factor not equal: ",
         length(depvar), " ", length(covar), " ", length(group1))
-    stop("\nquitting")
-  }
   if (is.null(fontmain)) fontmain=c(14,"bold","black")
   if (is.null(fontxname)) fontxname=c(12,"bold","black")
   if (is.null(fontyname)) fontyname=c(12,"bold","black") 
@@ -136,20 +136,22 @@ cucov1way = function(depvar, covar, group1, xs=NULL, breakpt=F,
   nlev1=nlevels(group1)
   # if (nlev1 > nlevmax) stop(paste("# levels in factor 1 is",nlev1,". If serious, set nlevmax>=",nlev1))
   levnams=levels(group1)
-  if (ifcons) if (dosimpler & !dosimpler) { # work on this later
-    cat("\nAnalyzing (just as point of reference) without controlling for",covname,"\n")
-    cutable1(depvar,group1,compare=T,brief=T,
-             depname=depname,g1name=g1name,plot="no",doAll=F)
-  }
-  else {
-    df = cu_table0(depvar, group1, brief=F, doAll=T)[[1]]
-    colnames(df)=c(levels(group1),"All")
-    if (ifcons) {cat(depname,"\n"); print(df, right = F); cat("\n")} # why ifcons?
+  if (!fromic) if (ifcons) {
+    if (dosimpler) {
+      cat("\nAnalyzing (just as point of reference) without controlling for",covname,"\n")
+      cutable1(depvar,group1,compare=T,brief=T,
+               depname=depname,g1name=g1name,plot="no",doAll=F)
+    }
+    else {
+      df = cu_table0(depvar, group1, brief=F, doAll=T)[[1]]
+      colnames(df)=c(levels(group1),"All")
+      if (ifcons) {cat(depname,"\n"); print(df, right = F); cat("\n")} # why ifcons?
+    }
+    cat(depname,"compared across",nlev1,g1name,
+        "groups controlling for",covname,"\n\n")
   }
   if (is.null(title)) title = paste(depname,"vs",covname,
                                     "at",nlev1,"levels of", g1name)
-  if (ifcons) cat(depname,"compared across",nlev1,g1name,
-      "groups controlling for",covname,"\n\n")
   coeffs = c("(Intercept)",covname) 
   for (i in 2:nlev1) { # not used except if broken, bug if some i not in eqn
     coeffnam = paste(g1name,levnams[i],sep="")
@@ -170,17 +172,20 @@ cucov1way = function(depvar, covar, group1, xs=NULL, breakpt=F,
     coeffs[2] = paste(covname,"-",breakpt,sep="")
     coeffs = c(coeffs,paste("ifhigh:(",covname,"-",breakpt,")",sep=""))
   }
+  nlev11 = nlev1-1; nlev1comb = nlev1*nlev11/2
   if (is.null(xs)) {
     sets=1; zeros=nlev1+1
+    if (fromic) lenrep = 4 + 3*nlev1comb
     if (broken) {
       zeros = zeros+1
-      fit = stats::lm(depvar ~ covnew+group1+ifhigh:covnew, na.action="na.exclude")
+      fit = lm(depvar ~ covnew+group1+ifhigh:covnew, na.action="na.exclude")
     }
-    else fit = stats::lm(depvar ~ covar+group1, na.action="na.exclude")
+    else fit = lm(depvar ~ covar+group1, na.action="na.exclude")
   }
-
   else {
     sets=length(xs); zeros=nlev1*2
+    if (fromic) lenrep = 1 + 3*nlev1 + (1+3*sets)*nlev1comb 
+          # varnam,each grp's (slope,SE,p-val), slope, diet comps, no pnormin
     if (broken) {
       zeros = zeros+1
       fit = stats::lm(depvar ~ covnew+group1+ifhigh:covnew+covnew*group1, na.action="na.exclude")
@@ -201,33 +206,77 @@ cucov1way = function(depvar, covar, group1, xs=NULL, breakpt=F,
                paste(g1name,substr(fitcnam,7,14),sep="")))
   }
   #print(fit); cat("\ncoeffs:",coeffs)
+  if (fromic) {
+    repout = vector(mode="character",length=lenrep); repn = rep("??",lenrep)
+    repout[1] = depname; repn[1] = "Variable"; jrepo = 2
+    if (is.null(xs)) {
+      repn[2] = "Slope"; repn[3] = "Sl SE"; 
+      repn[4] = "Sl p-val"; jrepo = 5; chpre = ""
+    }
+    else {
+      for (i in 1:nlev1) {
+        repn[jrepo] = paste("Slope",levnams[i]); repn[jrepo+1] = "Sl SE";
+        repn[jrepo+2] = "Sl p-val"; jrepo = jrepo+3
+      }
+      for (i in 1:nlev11) for (j in (i+1):nlev1) {
+        repn[jrepo] = paste("Sl",levnams[i],"v",levnams[j])
+        jrepo = jrepo+1
+      }
+    }
+    for (js in 1:sets) {
+      if (!is.null(xs)) chpre = paste(js,":",sep="")
+      for (i in 1:nlev11) for (j in (i+1):nlev1) {
+        repn[jrepo] = paste(chpre,levnams[i],"-",levnams[j],sep="")
+        repn[jrepo+1] = "SE"; repn[jrepo+2] = "p-val"; jrepo = jrepo+3
+      }
+    }
+    jrepo = 2  #; print(repn)
+  }
   fit$call = paste(strcall,")",sep="")
   names(fit$coefficients) = coeffs
   sumlm = summary(fit)
-  nlev11 = nlev1-1; nlev11sq = nlev11*nlev11
+  nlev11sq = nlev11*nlev11
   if (ifcons) {
-    print(sumlm)
-    if (!is.null(xs)) {
-      cat("Testing Slopes within",g1name,"levels\n")
+    if (!fromic) print(sumlm)
+    if (is.null(xs)) {
+      if (fromic) {
+        sumlmc = sumlm$coefficients   # fit$ doesn't work
+        repout[jrepo] = sumlmc[2,1]; repout[jrepo+1] = sumlmc[2,2]
+        repout[jrepo+2] = sumlmc[2,4]; jrepo = jrepo+3
+      }
+    }
+    else {
+      if (!fromic) cat("Testing Slopes within",g1name,"levels\n")
       p.values = rep(-1,nlev11sq)
       for (j in 1:nlev1) {
-        vec=c(rep(0,zeros)); cat(levnams[j])
+        vec=c(rep(0,zeros)); if (!fromic) cat(levnams[j])
         vec[2] = 1; if (j>1) vec[nlev1+j] = 1
-        cu_estout(fit,vec,conf.int=conf.int)
+        esto = cu_estout(fit,vec,conf.int=conf.int,minimal=fromic)
+        if (fromic) {
+          repout[jrepo] = esto[1]; repout[jrepo+1] = esto[2]
+          repout[jrepo+2] = esto[5]; jrepo = jrepo+3
+        } 
       }
-      cat("\nComparing Slopes between",g1name,"levels\n")
+      if (!fromic) cat("\nComparing Slopes between",g1name,"levels\n")
       for (i in 1:nlev11) {
         for (j in (i+1):(nlev1)) {
           vec=c(rep(0,zeros)); vec[nlev1+j] = 1; 
           if (i>1) vec[nlev1+i] = -1
-          cat(levnams[j], " minus ", levnams[i],sep="")
-          p.values[(i-1)*nlev11+j-1] = cu_estout(fit,vec,conf.int=conf.int)
+          if (!fromic) cat(levnams[j], " minus ", levnams[i],sep="")
+          pval = cu_estout(fit,vec,conf.int=conf.int,minimal=fromic)[5]
+          if (fromic) {repout[jrepo] = pval; jrepo=jrepo+1}
+          else p.values[(i-1)*nlev11+j-1] = pval
         }
       }
-      cat ("\nSummary of p-values of slope comparisons\n")
-      cu_pvalmatout(p.values,levnams); cat("\n")
+      if (!fromic) {
+        cat ("\nSummary of p-values of slope comparisons\n")
+        cu_pvalmatout(p.values,levnams); cat("\n")
+      }
     }
-    cat("\n",g1name," comparisons\n\n",sep=""); p.values = rep(-1,sets*nlev11sq)
+    if (!fromic) {
+      cat("\n",g1name," comparisons\n\n",sep="")
+      p.values = rep(-1,sets*nlev11sq)
+    }
     for (k in 1:sets) {
       for (i in 1:nlev11) {
         for (j in (i+1):(nlev1)) {
@@ -235,11 +284,25 @@ cucov1way = function(depvar, covar, group1, xs=NULL, breakpt=F,
           if (!is.null(xs)) {
             x=xs[k]; vec[j+nlev1] = x; if (i>1) vec[i+nlev1] = -x
           }
-          cat(levnams[j], " minus ", levnams[i],sep="")
-          if (!is.null(xs)) {cat(" ","at ",covname,"=", x,sep="")}
-          p.values[(k-1)*nlev11sq+(i-1)*nlev11+j-1] = cu_estout(fit,vec,conf.int=conf.int)
+          if (!fromic) {
+            cat(levnams[j], " minus ", levnams[i],sep="")
+            if (!is.null(xs)) {cat(" ","at ",covname,"=", x,sep="")}
+          }
+          esto = cu_estout(fit,vec,conf.int=conf.int,minimal=fromic)
+          if (fromic) {
+            repout[jrepo] = esto[1]; repout[jrepo+1] = esto[2]
+            repout[jrepo+2] = esto[5]; jrepo = jrepo+3
+          }
+          else p.values[(k-1)*nlev11sq+(i-1)*nlev11+j-1] = esto[5]
         }
       }
+    }
+    if (fromic) {
+      # repout[jrepo] = ifelse(pnormin<=pnorm,pnormin," ")
+      # repn[jrepo] = "pnormin"
+      # cat("\nlenrep,jrepo,repn,repout:",lenrep, jrepo,"\n")
+      names(repout) = repn  #; print(repout)
+      return(repout)
     }
     cat ("\nSummary of p-values by ancova and post-hoc t\n")
     p.value = rep(-1,nlev11sq); ipvk = 0

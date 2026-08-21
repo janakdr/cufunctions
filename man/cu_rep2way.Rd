@@ -5,25 +5,25 @@
 \title{Does repeated measures anova and post-hoc tests when there is a second, non-repeated factor (long-format - multiple lines for each subject)}
 \usage{
 cu_rep2way(ddep, dgp1, dgp2, dsub, depvar, group1, group2, Subject,
-  interact = TRUE, partialF = FALSE, mainx = 1, itrans, minimal = F,
-  ebars = 0, dots = 0, barcolor = "black", barfill = "colors",
-  plot = "bar", order = NULL, psigcld = 0, conf.int = 0.95,
-  ddepn = NULL, depname = NULL, g1name = NULL, g2name = NULL,
-  pnorm = 0.05, pvpairs = "std", pvypos = NULL, pvstinc = 0.05,
-  pvlab = "p", pvprefix = "p=", pvsize = NULL, chpvref = "ref",
-  pvspill = F, pnosig = 0.2, psignif = 0.05, p2stars = 0.01,
-  p3stars = 0.001, p4stars = 1e-04, pvnshide = T, pvtipl = 0.01,
-  refmean = NA, title = NULL, legend = "top", suff = NULL,
-  caption = NULL, linetype = "n", linecolor = "black", linesize = 1,
-  theme = "bw", size = NULL, width = NULL, yscale = "none",
-  xangle = NULL, yangle = NULL, orientation = "vertical", posd = NULL,
-  binwfac = 30, dotsize = NULL, dotshape = NULL, dotcolor = NULL,
-  fontmain = NULL, fontxname = NULL, fontyname = NULL,
-  fontxticks = NULL, fontyticks = NULL, axiscolor = NULL,
-  tickcolor = NULL, axisthick = NULL, tickthick = NULL,
-  ticklength = NULL, xticks.by = NULL, yticks.by = NULL, ftype = NULL,
-  fname = NULL, fscale = NULL, fwidth = NULL, fheight = NULL,
-  dpi = 300, remove = NULL)
+  interact = TRUE, partialF = FALSE, mainx = 1, itrans, ebars = 0,
+  dots = 0, barcolor = "black", barfill = "group2", plot = "bar",
+  order = NULL, psigcld = 0, conf.int = 0.95, ddepn = NULL,
+  depname = NULL, g1name = NULL, g2name = NULL, pnorm = 0.05,
+  pvpairs = "std", pvypos = NULL, pvstinc = 0.05, pvlab = "p",
+  pvprefix = "p=", pvsize = NULL, chpvref = "ref", pvspill = F,
+  pnosig = 0.2, psignif = 0.05, p2stars = 0.01, p3stars = 0.001,
+  p4stars = 1e-04, pvnshide = T, pvtipl = 0.01, refmean = NA,
+  title = NULL, legend = "top", suff = NULL, caption = NULL,
+  linetype = "n", linecolor = "black", linesize = 1, theme = "bw",
+  size = NULL, width = NULL, yscale = "none", xangle = NULL,
+  yangle = NULL, orientation = "vertical", posd = NULL, binwfac = 30,
+  dotsize = NULL, dotshape = NULL, dotcolor = NULL, fontmain = NULL,
+  fontxname = NULL, fontyname = NULL, fontxticks = NULL,
+  fontyticks = NULL, axiscolor = NULL, tickcolor = NULL,
+  axisthick = NULL, tickthick = NULL, ticklength = NULL,
+  xticks.by = NULL, yticks.by = NULL, ftype = NULL, fname = NULL,
+  fscale = NULL, fwidth = NULL, fheight = NULL, dpi = 300,
+  remove = NULL, fromic = F)
 }
 \arguments{
 \item{ddep}{dependent variable values}
@@ -50,15 +50,13 @@ cu_rep2way(ddep, dgp1, dgp2, dsub, depvar, group1, group2, Subject,
 
 \item{itrans}{type of transformation if any}
 
-\item{minimal}{= FALSE (default), T or TRUE to suppress all output (for cuomics)}
-
 \item{ebars}{=0 (default to be 1 or 4)/1/2/3 (post-hoc t, SD/SE/CL) or 4 (nonparametric, IQR) or -N (nonparm if any norm fail)}
 
 \item{dots}{=0 (default), 1 to display data on graph}
 
 \item{barcolor}{="black" (default) for bar outline color}
 
-\item{barfill}{="colors" (default) for fill color. "colors" for colors by group}
+\item{barfill}{="group2" (default) for fill color. "colors" for colors by group}
 
 \item{plot}{="bar" (default) for bar graphs; "box" "violin" "rod" "no"}
 
@@ -185,6 +183,8 @@ cu_rep2way(ddep, dgp1, dgp2, dsub, depvar, group1, group2, Subject,
 \item{dpi}{=300 (default) or set to desired resolution in dpi in file}
 
 \item{remove}{choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")}
+
+\item{fromic}{special not for general use (for cuomics)}
 }
 \value{
 one line of summary means/SDs and p-values

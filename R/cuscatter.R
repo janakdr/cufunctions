@@ -53,6 +53,7 @@
 #' @param fheight =NULL(default) or set to file height
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
+#' @param fromic special not for general use (for cuomics)
 #' @return returns list with plot object, slope, intercept, pval, R^2
 #' @examples
 #' attach(NEJM)
@@ -75,7 +76,7 @@ cuscatter = function(yvar,xvar, doline=T, showr2eqn="both", minimal=F,
                     ticklength=1, xticks.by=NULL, yticks.by=NULL, 
                     titlejust="center", legheadsize=12, legtextsize = 10,
                     ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                    fheight=NULL, dpi=300, remove=NULL) {
+                    fheight=NULL, dpi=300, remove=NULL, fromic=F) {
   cuf_apply_defaults(match.call(), environment())
   transz = function(zvar,zscale) {
     if (zscale=="log10") zv = log10(zvar)
@@ -105,13 +106,25 @@ cuscatter = function(yvar,xvar, doline=T, showr2eqn="both", minimal=F,
   xv = transz(xvar,xscale); fnx = fnz(xscale)
   yv = transz(yvar,yscale); fny = fnz(yscale)
   cort <- stats::cor.test(xv, yv, method = "pearson")
-  cort$data.name = paste(yname,"and",xname); if (!minimal) print(cort)
+  cort$data.name = paste(yname,"and",xname)
   fit = stats::lm(yv ~ xv); fit$call = paste("lm(",yname," ~ ",xname,")",sep="")
   names(fit$coefficients) = c("(Intercept)",xname)
-  fitlm = summary(fit); if (!minimal) print(fitlm)
+  fitlm = summary(fit)
+  pval = fitlm$coefficients[2,4]
   intercept = fitlm$coefficients[1]
   slope = fitlm$coefficients[2]  #should be 1,1 and 2,1?
-  rsq = fitlm$r.squared; pval = fitlm$coefficients[2,4]
+  rse = fitlm$sigma; rsq = fitlm$r.squared
+  rsqadj = fitlm$adj.r.squared; 
+  if (fromic) {
+    repout = vector(mode="character",length=7)
+    repout = c(yname,xname,signif(pval,3),signif(intercept,3),
+               signif(slope,3),signif(rse,3),
+               signif(rsq,3),signif(rsqadj,3))
+    names(repout) = c("Y var","X var","p-value","Intercept",
+      "Slope","Resid Std Err","R-squared","Adj.R-sq")
+    return(repout)
+  }
+  if (!minimal) print(cort, fitlm)
   # par(mfrow=c(2,2))
   # mfrpre=par()$mfrow
   ggplot(data.frame(yvar,xvar), aes(x=.data$xvar,y=.data$yvar)) +

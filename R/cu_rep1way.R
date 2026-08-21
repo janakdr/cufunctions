@@ -6,11 +6,10 @@
 #' @param groupvar char-string name of grouping factor
 #' @param Subject char-string name of subject identifier
 #' @param itrans type of transformation if any
-#' @param minimal = FALSE (default), T or TRUE to suppress all output (for cuomics)
 #' @param ebars =0 (default to be 1 or 4)/1/2/3 (post-hoc t, SD/SE/CL) or 4 (nonparametric, IQR) or -N (nonparm if any norm fail)
 #' @param dots =0 (default), 1 to display data on graph
 #' @param barcolor ="black" (default) for bar outline color
-#' @param barfill ="colors" (default) for fill color. "colors" for colors by group ("lancet" for 2 factors, other journal options "aaas", "jco", "uchicago", "npg"
+#' @param barfill ="group1" (default) for fill color. "colors" for colors by group ("lancet" for 2 factors, other journal options "aaas", "jco", "uchicago", "npg"
 #' @param plot ="bar" (default) for bar graphs; "box" "violin" "rod" "no"
 #' @param order =NULL (default)/c("...") to reorder bars
 #' @param psigcld =0 (no letters)/x for CLD letters on bars (any shared letter means P>psigcld, 0 for no letters)
@@ -74,13 +73,14 @@
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
 #' @return one line of summary means/SDs and p-values
+#' @param fromic special not for general use (for cuomics)
 #' @examples
 #' # Internal function, not exported; called via curepmeas()
 #' \dontrun{
 #' cu_rep1way(TG, Diet, ID)
 #' }
-cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F,
-                     ebars=0, dots=0, barcolor="black", barfill="colors", plot="bar",
+cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans,
+                     ebars=0, dots=0, barcolor="black", barfill="group1", plot="bar",
                      order=NULL, psigcld=0, conf.int=0.95, ddepn=NULL, pnorm=0.05,
                      depname=NULL, g1name=NULL, title=NULL, legend="top", suff=NULL,
                      pvpairs="std", pvypos=NULL, pvstinc=0.05, pvlab="p", 
@@ -96,7 +96,7 @@ cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F
                      axiscolor=NULL, tickcolor=NULL, axisthick=NULL, tickthick=NULL,
                      ticklength=NULL, xticks.by=NULL, yticks.by=NULL, 
                      ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                     fheight=NULL,dpi=300,remove=NULL) 
+                     fheight=NULL,dpi=300,remove=NULL,fromic=F) 
 {
   cuf_apply_defaults(match.call(), environment())
   if(is.null(depname)) depname = deparse(substitute(depvar))
@@ -118,7 +118,7 @@ cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F
   ds = data.frame(depvar,groupvar)
   df = cu_table0(depvar, groupvar, brief=F, doAll=F)[[1]]
   colnames(df)=levnams
-  if (!minimal) {
+  if (!fromic) {
     cat("\n",ddepn,"\n")
     print(ddf)
     cat(depname,"\n")
@@ -193,7 +193,7 @@ cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F
   }
   # cat("\nrepout:\n"); print(repout)
   nlevm1 = nlev-1; pvalues = rep(-1,nlevm1*nlevm1); ipo = -1
-  if (!minimal) cat("\n")
+  if (!fromic) cat("\n")
   if (ebars != 4) {
     fit = lme(depvar ~ groupvar, random=~1|Subject/groupvar, na.action=stats::na.omit)
     coeffs = "(Intercept)"
@@ -203,7 +203,7 @@ cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F
     #names(fit$coefficients$random) = c(rvar,ivar)
     fit$call$fixed[2]=depname; fit$call$fixed[3]=g1name
     sumlm = summary(fit)
-    if (!minimal) {
+    if (!fromic) {
       cat("\nRepeated measures anova: lme(",depname," ~ ",g1name,
           ", random=~1|Subject/",g1name,", na.action=na.omit)\n",sep="")
       print(sumlm)
@@ -212,8 +212,8 @@ cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F
     for (i in 1:nlevm1) {
       for (j in (i+1):(nlev)) {
         vec=c(rep(0,zeros)); vec[j] = 1; if (i > 1) vec[i] = -1
-        if (!minimal) cat(levnams[j], "minus", levnams[i])
-        estpv = cu_estout(fit, vec, conf.int=conf.int, minimal=minimal)
+        if (!fromic) cat(levnams[j], "minus", levnams[i])
+        estpv = cu_estout(fit, vec, conf.int=conf.int, minimal=fromic)[5]
         pvalues[ipo+j] = estpv
         repout[jrepo] = ifelse (estpv <= pnosig, signif(estpv,3), " ")
         repn[jrepo] = paste("p(",levnams[i],"vs",levnams[j],")",sep="")
@@ -225,7 +225,7 @@ cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F
     # cat("\nrepout:\n"); print(repout)
     #car::plot(Effect(c(g1name), fit))
     #car::plot(fit, resid(., type = "p") ~ fitted(.), abline = 0)
-    if (!minimal) 
+    if (!fromic) 
     cat ("\nSummary of p-values by repeated measures anova, using Fisher's LSD")
   }
   else {
@@ -258,7 +258,7 @@ cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F
     cat ("\nSummary of p-values by Wilcoxon signed rank test with continuity correction")
   }
   names(repout) = repn #; print(repout)
-  if (minimal) return(repout)
+  if (fromic) return(repout)
   cat("\n",depname," compared across repeats of ",g1name,"\n",sep="")
   cu_pvalmatout(pvalues,levnams)
   if (!is.na(refmean)) cat ("\nComparing each group mean to reference mean of",
@@ -269,7 +269,8 @@ cu_rep1way = function(ddep,dgp,dsub,depvar, groupvar, Subject, itrans, minimal=F
   letbar = cu_letbar(pvalues,psigcld,mapord,nlev)
   cat("\n")
   #print(pvalues)
-  pvstruc = cu_pvline(df,pvpairs,pvalues,nlev,1,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
+  pvstruc = cu_pvline(df,pvpairs,pvalues,nlev,1,nlev,
+                      c(1),pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                       letbar,pvypos,pvnshide,pvspill,chpvref,ebars,dots,yscale)
   #print(pvstruc)
   pvdf = pvstruc[[1]]; pvypos = pvstruc[[2]]; pvlab = pvstruc[[3]]

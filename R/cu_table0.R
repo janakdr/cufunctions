@@ -96,6 +96,10 @@ cu_table0 = function(depvar, group1=NULL, brief=FALSE, sdsamerow=FALSE,
       }
     }
   }
+  if (!is.null(group1)) 
+    if (doAll) names(df) = c(levels(group1),"All")
+    else names(df) = levels(group1)
+  
   # cat ("\ntable0 pre-return,df:\n"); print(df)
   return (list(df, normTF, pnormin))
 }

@@ -4,7 +4,6 @@
 #' @param repnam required: char-string name of repeated grouping factor
 #' @param fac2 char-string of name of 2nd, non-repeated grouping factor (default NULL)
 #' @param idnam (to indicate long format) =char-string of name of ID/Subject variable (default NULL)
-#' @param minimal = FALSE (default), T or TRUE to suppress all output (for cuomics)
 #' @param interact =TRUE (default), F or FALSE for no interaction
 #' @param partialF =TRUE (default), F or FALSE for no partial F vs simpler models
 #' @param cov =char-string of covariate model (default NULL)
@@ -17,7 +16,7 @@
 #' @param ebars =0 (default to be 1 or 4)/1/2/3 (post-hoc t, SD/SE/CL) or 4 (nonparametric, IQR) or -N (nonparm if any norm fail)
 #' @param dots =0 (default), 1 to display data on graph
 #' @param barcolor ="black" (default) for bar outline color
-#' @param barfill ="colors" (default) for bar fill color
+#' @param barfill =NULL (default, set to "group1" or "group2") for bar fill color
 #' @param plot ="bar" (default) for bar graphs; "box" "violin" "rod" "no"
 #' @param ordinal =NULL (default)/c("...") to reorder dependent variable
 #' @param g1order =NULL (defaults)/c("...") to reorder bars (I Factor, Differences)
@@ -98,6 +97,7 @@
 #' @param fheight =NULL(default) or set to file height
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
+#' @param fromic special not for general use (for cuomics)
 #' @return one line of summary means/SDs and p-values, data if normvisit
 #' @examples
 #' curepmeas(delta, "TG", "Diet")  # one line per subject; TG.xx TG.yy etc as names of TG data
@@ -105,7 +105,7 @@
 #' curepmeas(delta, "TG", "Diet", "sex", interact=FALSE)  # no Diet*sex interaction
 #' curepmeas(delta, "TG", "Diet", "sex", cov="age+sex*age")  # with covariate adjustment
 #' @export
-curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
+curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL,
                      interact=TRUE, partialF=TRUE, cov=NULL, ytrans="none",
                      maxlines=0, mainx=1, sumdiff=1, scale="frequency", scatter="yes",
                      ebars=0, dots=0, barcolor="black", barfill=NULL, plot="bar",
@@ -129,7 +129,7 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
                      nverscat=2, nhorscat=2,
                      m.min=1, m.max=99, fixed=NULL, subset=as.expression(1),
                      ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                     fheight=NULL,dpi=300,remove=NULL) 
+                     fheight=NULL,dpi=300,remove=NULL,fromic=F) 
 {
   cuf_apply_defaults(match.call(), environment())
   if (is.null(plot)) {plot = "no"}
@@ -180,9 +180,15 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
     #cat("\nj,izneg",j,izneg)
     return(izneg)
   }  # end anyzneg
+  dnam = trimws(dnam); repnam = trimws(repnam)
+  # cat ("\nidnam before trim:'",idnam,"'")
+  if (!is.null(fac2)) fac2 = trimws(fac2)
+  if (!is.null(idnam)) idnam = trimws(idnam)
+  # cat ("\nidnam after trim:'",idnam,"'")
   nsubdrop = 0
   dvardot = paste(dnam,".",sep=""); dvarnc1 = nchar(dnam)+1; varlist = c()
   if (is.null(idnam)) { # wide format input
+    if (fromic) stop ("\nidnam necessary for long format, ie cuomics")
     rmw = dsgiven; dslenw = length(rmw)  # number of columns
     for (i in 1:dslenw) {
       if (substr(names(rmw[i]),1,dvarnc1)==dvardot) {
@@ -222,7 +228,7 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
   }
   nleva = length(varlist); if (ifdeb) cat("\nvarlist:",varlist)
   if (nleva <= 1) {
-    stop("\n",dnam,":",normvisit,
+    stop("\n",dnam,":",
          "no good. Repeating factor has only one level (visit)")
     return()
   }
@@ -346,7 +352,7 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
     }
     # cat ("\nbefore scatter\n")
     # cat("\nrml[,dnum] after:",rml[,dnum])
-    if (!minimal && scatter != "no") {
+    if (!fromic && scatter != "no") {
       #cat("\nlevels(fctr)"); print(levels(fctr))
       #cat("\nvarlist,colnames:"); print(varlist); print(colnames(rmw))
       varlism = varlist; nrepm = length(varlist)
@@ -465,6 +471,7 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
   # cat ("\nafter typeof\n")
   # cat ("\nbefore if g2col\n")
   if (g2col==0) {
+    barfill = "group1"
     if (maxlines > 0) dolines(fctr, rml[,dnum], rml[,inum], "")
     if (iffacdep) {
       cu_rep1fac(rml[,dnum],as.factor(fctr),rml[,inum], scale=scale,
@@ -500,7 +507,7 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
       # cat ("\ndfl struc:\n"); str(dfl); cat ("\nrml struc:\n"); str(rml)
       # cat("\nlocf1,dnum,inum",locf1,dnum,inum,"\n")
       repout = cu_rep1way(dfl[,2],dfl[,locf1],dfl$id, 
-          rml[,dnum],as.factor(fctr),rml[,inum], itrans, minimal=minimal,
+          rml[,dnum],as.factor(fctr),rml[,inum], itrans, fromic=fromic,
           ebars=ebars, dots=dots, barcolor=barcolor, barfill=barfill,
           order=g1order, psigcld=psigcld, conf.int=conf.int, ddepn=ddepn,
           depname=depname, g1name=g1name, title=title, suff="lev", legend=legend,
@@ -523,6 +530,7 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
     }
   }
   else { # second factor given
+    barfill = "group2"
     if (maxlines > 0) {
       f2levels = levels(as.factor(rml[,g2col]))
       nlev2 = nlevels(as.factor(rml[,g2col]))
@@ -576,7 +584,7 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
       repout =
       cu_rep2way(dfl[,3],dfl[,locf1],as.factor(dfl[,1]),dfl$id,
        rml[,dnum],as.factor(fctr),as.factor(rml[,g2col]),rml[,inum],
-       interact=interact, partialF=partialF, itrans, minimal=minimal,
+       interact=interact, partialF=partialF, itrans, fromic=fromic,
        ebars=ebars, dots=dots, barfill=barfill,
        depname=depname, g1name=g1name, pnorm=pnorm,
        g2name=g2name, title=title, mainx=mainx,
@@ -615,38 +623,16 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
       fitlm$call[[1]] <- quote(nlme::lme) # enable dredge to find lme.formula
       fitlm$call[[2]] <- formla # assign formula object instead of string
       print(summary(fitlm))
-      if (m.min>m.max) m.min=1
+      coefvec = fitlm$coefficients; ncoef = length(coefvec)
+      if (ncoef > 15) cat("\nPROGRAM MAY DISAPPEAR AND NOT RETURN IF TOO MANY PREDICTORS",
+                          "\nIF THIS HAPPENS, USE FEWER THAN 16 PREDICTORS\n")
+      if (m.min>m.max) {m.min=1; m.max = 99}
+      # cat("\nbefore dredge")
       dredobj = suppressWarnings(dredge(fitlm, m.lim=c(m.min, m.max), fixed=fixed, subset=subset))
-      nvar = length(dredobj)-6 #always 6?
-      printmax = min(nrow(dredobj), nmodshow)
-      print(dredobj[1:printmax,])
-      if (usemod>printmax) usemod=1
-      npz = dredobj[usemod,nvar+2]; loglz = dredobj[usemod,nvar+3]
-      nonesimp = T
-      for (ir in 1:printmax) {
-        np1 = dredobj[ir,nvar+2]; logl1 = dredobj[ir,nvar+3]
-        if (np1 < npz) {
-          if (nonesimp) {
-            nonesimp = F
-            cat("\n\nLikelihood ratio (LR) tests of chosen ",ifelse(usemod==1,"top",
-                                                                    ifelse(usemod==2,"2nd",ifelse(usemod==3,"3rd",paste(usemod,"th best",sep="")))),
-                " model #",rownames(dredobj[usemod]), " (assuming nesting of smaller models)",sep="")
-          }
-          twolr = 2*(loglz-logl1); ndf = npz-np1; pvalchi = 1-stats::pchisq(twolr,ndf)
-          cat("\nvs #",rownames(dredobj[ir]),": LR, degf, \u03C7\u00B2 p-value",
-              signif(twolr,3),ndf,cu_pval9(pvalchi))
-        }
-      }
-      dredvars = names(dredobj[usemod,2:(1+nvar)])
-      for (i in length(dredvars):1) {
-        if (is.na(dredobj[usemod,(i+1)])) {
-          dredvars = dredvars[-i]
-        }
-      }
-      if (length(dredvars)>0) {
-        formach = paste(dnam, "~", paste(dredvars, collapse="+"))
-        formla = stats::as.formula(formach)
-      }
+      #  print(dredobj)
+      dredvars = cu_dredge(dredobj, ifzeroint=F,nmodshow=nmodshow,usemod=usemod)
+      formach = paste(dnam, "~", paste(dredvars, collapse="+"))
+      formla = stats::as.formula(formach)
     }
     fitlm = lme(formla, random=forra, data=rml, na.action = "na.omit")
     fitlm$call[[1]] <- quote(nlme::lme) # enable dredge to find lme.formula
@@ -670,12 +656,12 @@ curepmeas = function(dsgiven, dnam, repnam, fac2=NULL, idnam=NULL, minimal=F,
                scale=fscale, width=fwidth, height=fheight, dpi=dpi,remove=remove)
     }
   }
-  if (minimal) {
+  if (fromic) {
     repout = c(repout,ifelse(nsubdrop>0,nsubdrop,""))
     names(repout)[length(repout)] = "any drop"
     # cat ("\nend of repmeas\n")
     if (ifdeb) {cat("\nrepout\n"); print(repout)}
-    return(list(repout,rmwall))
+    return(list(repout, rmwall, normvisit, normway))
   }
   # else write out rmwall??
 }

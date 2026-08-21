@@ -1,7 +1,6 @@
 #' Volcano plot
 #'
-#' @param dsomics data frame from cuomics
-#' @param gpairs list of group pairs to be compared
+#' @param ds data frame with column "varnam" column "fold" and column "pval"
 #' @param xdash =0.5 (default) to locate dashed vertical lines
 #' @param psig =0.05 (default) for p-value threshold of interest
 #' @param psigmin =0.2 (default) for upper limit of p-values to display
@@ -9,72 +8,57 @@
 #' @param foldmin =NULL (default) for left end of log2(FoldChange) (usually set to -2)
 #' @param foldmax =NULL (default) for right end of log2(FoldChange) (usually set to 2)
 #' @param ylim =5 (default) for upper limit of graph (-log10(pval))
-#' @param titlend ending string for plot title (default "Volcano Plot")
-#' @param ftype =NULL(default)/eps/pdf/jpg/jpeg/tiff/png/emf for output file type
-#' @param fname =NULL(default) or set to prefix for output file name
-#' @param fscale =NULL(default) or set to numerical value for scale
-#' @param fwidth =NULL(default) or set to output file width
-#' @param fheight =NULL(default) or set to output file height
-#' @param dpi =300 (default) or set to desired resolution in dpi
-#' @param remove elements to remove from plot
-#' @param suff =NULL suffix for file name
+#' @param title title for the volcano plot (default "Volcano Plot")
+#' @importFrom rlang .data
 #' @examples
-#' cuvolcano(volcomic, c("lean","obese","lean","overwt","obese","overwt"))
-#' @returns Called for its side effect of producing volcano plots. Returns
-#'   invisible \code{NULL}.
+#' cuvolcano(volc)
+#' @returns A \code{\link[ggplot2]{ggplot}} object for the volcano plot.
 #' @export
-cuvolcano = function(dsomics, gpairs, xdash=0.5, psig = 0.05, psigmin = 0.2, pfactor=1, 
-                  foldmin=NULL, foldmax=NULL, ylim=5, titlend="Volcano Plot",
-                  ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                  fheight=NULL, dpi=300, remove=NULL, suff=NULL) {
+cuvolcano = function(ds, xdash=0.5, psig = 0.05, psigmin = 0.2, pfactor=1, 
+                  foldmin=NULL, foldmax=NULL, ylim=5, title="Volcano Plot")
+{
   cuf_apply_defaults(match.call(), environment())
-  locategp = function(namegp) {
-    teststr = paste(namegp,"_M",sep=""); lenv = nchar(teststr)
-    for (jc in 2:ncolom) {
-      #cat("\n",jc,substr(colnames(dsomics)[jc],1,lenv),"")
-      if (substr(colnames(dsomics)[jc],1,lenv) == teststr) return(jc)
-    }
-    stop(teststr," not found in dsomics. Check and rerun")
+  # https://biocorecrg.github.io/CRG_RIntroduction/volcano-plots.html
+  # https://github.com/erikaduan/r_tips/blob/master/tutorials/dv-volcano_plots_with_ggplot/dv-volcano_plots_with_ggplot.md#import-a-test-dataset
+  ds$log2fc = log2(ds$fold); psigadj = psig/pfactor
+  ds$Colors = "ns"
+  if (is.null(foldmin)) {
+    foldmin = 1e40
+    for (i in 1:nrow(ds)) foldmin = min(foldmin,ds$log2fc[i])
   }
-  locatepv = function() {
-    teststr = paste(gp1,"vs",gp2,sep=""); teststsp = paste(gp1,".vs.",gp2,sep="")
-    #cat ("\n'",teststr,"'",teststsp,"'",sep="")
-    for (jc in ncolom:2) { # loop backwards since p-values are at end
-      if ((colnames(dsomics)[jc]==teststr) || (colnames(dsomics)[jc]==teststsp))
-         return(jc)
-      #cat("\n",jc,"'",colnames(dsomics)[jc],"'")
-    }
-    stop(teststr," not found in dsomics. Tell Sekhar")
+  if (is.null(foldmax)) {
+    foldmax = -1e40
+    for (i in 1:nrow(ds)) foldmax = max(foldmax,ds$log2fc[i])
   }
-  nvars = nrow(dsomics); ncolom = ncol(dsomics)
-  ds = data.frame(A = dsomics[,1], stringsAsFactors = F)
-  nvolc = length(gpairs)/2
-  if (2*nvolc != length(gpairs)) stop("List of group pairs is",length(gpairs),
-                                     ". Must be even")
-  for (jvolc in 1:nvolc) {
-    gp1 = gpairs[2*jvolc-1]; gp2 = gpairs[2*jvolc]
-    jgp1 = locategp(gp1); jgp2 = locategp(gp2); jpv = locatepv()
-    namepval = paste(gp1,"vs",gp2)
-    #ds$C= dsomics[,jpv]
-    for (iv in 1:nvars) {
-      val1 = suppressWarnings(as.numeric(dsomics[iv,jgp1]))
-      val2 = suppressWarnings(as.numeric(dsomics[iv,jgp2]))
-      pv=ifelse(grepl("ns",dsomics[iv,jpv]), 1, suppressWarnings(as.numeric(dsomics[iv,jpv])))
-      if (is.na(val1) || is.na(val2) || is.na(pv) || val1<=0 || val2<=0) {
-        message(namepval,":",ds[iv,1]," bad:",
-            dsomics[iv,jgp1],dsomics[iv,jgp2],dsomics[iv,jpv])
-        rat = 1; pv = 1
-      }
-      else rat = val2/val1 
-      ds[iv,2] = rat; ds[iv,3] = pv
-    }
-    if (jvolc==1) colnames(ds) = c("varnam","fold","pval")
-    # print(ds)
-    volc = cuvolc(ds,xdash=0.5, psig = psig, pfactor=pfactor, 
-           foldmin=foldmin, foldmax=foldmax,
-           psigmin = psigmin, ylim=ylim, title = paste(namepval,titlend))
-    # print(volc)
-    cu_plout(volc,"volcano", suff=suff, ftype=ftype, fname=fname, scale=fscale,
-    width=fwidth, height=fheight, dpi=dpi, remove=remove)
+  for (i in 1:nrow(ds)) {
+    ds$log2fc[i] = min(max(ds$log2fc[i],foldmin),foldmax)
+    ds$Colors[i] = ifelse(ds$pval[i] > psigadj,"ns",
+                 ifelse(ds$log2fc[i]>0, "up", "down"))
+    if (ds$pval[i] > psigmin/pfactor) ds$pval[i]= NA
   }
- }
+  #str(ds)
+  cols <- c("up" = "red", "down" = "blue", "ns" = "grey") 
+  sizes <- c("up" = 2, "down" = 2, "ns" = 0.5) 
+  alphas <- c("up" = 1, "down" = 1, "ns" = 1)
+  volc <- ggplot(data = ds, aes(x = .data$log2fc, y = -log10(.data$pval), col = .data$Colors, 
+                   #alpha = Colors, label = varnam, show.legend=F,
+     fill = .data$Colors, size = .data$Colors)) +
+    geom_vline(xintercept = c(-xdash, xdash), col = "gray", linetype = 'dashed') +
+    geom_hline(yintercept = -log10(psig), col = "gray", linetype = 'dashed') +
+    geom_point(shape=21) +
+    scale_color_manual(values = c("blue", "black", "red"))+#, # to set the colours of our variable
+                       #labels = c("Downregulated", "Not significant", "Upregulated")) + # to set the labels in case we want to overwrite the categories from the dataframe (UP, DOWN, NO)
+    coord_cartesian(ylim = c(0, ylim), xlim = c(foldmin,foldmax)) + 
+    labs(#color = 'Colors', #legend_title,
+         x = expression("log"[2]*"FoldChange"), y = expression("-log"[10]*"p-value")) +
+    scale_fill_manual(values = cols) + # Modify point colour
+    scale_size_manual(values = sizes) + # Modify point size
+    scale_alpha_manual(values = alphas) + # Modify point transparency
+    scale_x_continuous(breaks = c(seq(-5, 5, 1)), limits = c(-10, 10)) +  
+    ggtitle(title) + theme(plot.title = element_text(hjust=0.5)) +
+    geom_text(label=ds$varnam, nudge_x=0.17, nudge_y=0.1, 
+              check_overlap=T, show.legend=F) +
+    guides(color="none")
+  suppressWarnings(volc)
+  return(volc)
+}

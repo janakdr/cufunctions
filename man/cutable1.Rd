@@ -7,7 +7,7 @@
 cutable1(ds, group1 = NULL, group2 = NULL, doAll = T, brief = F,
   pnorm = 0.05, sdsamerow = T, compare = F, minimal = F, docorr = F,
   plot = "box", ebars = NULL, dots = 1, width = NULL,
-  barcolor = "black", barfill = "colors", depname = NULL,
+  barcolor = "black", barfill = "group1", depname = NULL,
   g1name = NULL, g2name = NULL, title = NULL, g1order = NULL,
   g2order = NULL, caption = NULL, xlab = NULL, ylab = NULL,
   chariqr = ":", charamp = "&", nlevmax = 9, pvpairs = "std",
@@ -60,7 +60,7 @@ cutable1(ds, group1 = NULL, group2 = NULL, doAll = T, brief = F,
 
 \item{barcolor}{="black" (default) for bar outline color}
 
-\item{barfill}{="lancet" (default) for bar fill color. Use fill="grey" ="black" etc for single color.}
+\item{barfill}{="group1" (default) for bar fill color. Use "lancet" "grey" "black" etc for single color.}
 
 \item{depname}{=NULL to override name of depvar}
 

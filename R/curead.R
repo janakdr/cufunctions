@@ -13,7 +13,7 @@
 #' NEJM = curead()
 #' }
 #' @export
-curead = function(skip=NULL, nrows=-1, maxfaclev=0, maxvarprint=20)
+curead = function(skip=NULL, nrows=-1, maxfaclev=0, maxvarprint=30)
 {
   cuf_apply_defaults(match.call(), environment())
   if (is.null(skip)) skip = 0

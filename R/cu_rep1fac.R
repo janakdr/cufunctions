@@ -48,6 +48,7 @@
 #' @param fheight =NULL(default) or set to file height
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
+#' @param fromic special not for general use (for cuomics)
 #' @return returns nothing
 #' @examples
 #' # Internal function, not exported; called via curepmeas()
@@ -66,7 +67,7 @@ cu_rep1fac = function(depvar, groupvar, Subject, scale="frequency",
                       xangle=NULL, yangle=NULL, orientation="vertical",
                       posd=NULL, binwfac=30, dotsize=NULL, dotshape=NULL, dotcolor=NULL,
                       ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                      fheight=NULL,dpi=300,remove=NULL) 
+                      fheight=NULL,dpi=300,remove=NULL,fromic=F) 
 {
   cuf_apply_defaults(match.call(), environment())
   if(is.null(depname)) depname = deparse(substitute(depvar))
@@ -115,7 +116,7 @@ cu_rep1fac = function(depvar, groupvar, Subject, scale="frequency",
                      args.legend = list(x = "topright", bty = "n"))
   if (scale == "percent") plotobj <- graphics::text(plotobj,102,labels=colsum,xpd=T)
   #plotobj # cu_plout with barplot obj prints out x vector or NULL
-  cu_plout(plotobj,"curm", suff=suff, ftype=ftype, fname=fname, scale=fscale,
+  cu_plout(plotobj,"repmeas-1fac", suff=suff, ftype=ftype, fname=fname, scale=fscale,
            width=fwidth, height=fheight, dpi=dpi, remove=remove)
   if (psigcld > -4) return(NULL)
   cat("\n"); print(df2)   # comparing ups with downs

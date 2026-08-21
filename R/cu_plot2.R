@@ -3,7 +3,7 @@
 #' @keywords internal
 cu_plot2 = function(progname,depvar,group1,group2,nlev1,nlev2, g1order, g1name, depname, g2name, title,
                     plot="bar", linetype="n", linecolor="black", linesize=1,
-                    letbar=NULL, ebars=4, dots=1, barcolor="black", barfill="colors",
+                    letbar=NULL, ebars=4, dots=1, barcolor="black", barfill="group2",
                     pvdf=NULL,pvypos=NULL,pvstinc=NULL,pvlab="p",
                     pvprefix="p=", pvsize=NULL, pvnshide=T,pvtipl=NULL,
                     caption=NULL, legend="top", size=NULL, width=NULL, posd=NULL,
@@ -51,9 +51,9 @@ cu_plot2 = function(progname,depvar,group1,group2,nlev1,nlev2, g1order, g1name, 
   # if (is.null(dotshape)) dotshape = 5
   #https://www.datanovia.com/en/blog/ggplot-point-shapes-best-tips/
   # ifdotcolor = FALSE # not used so far
-  if (is.null(barfill) || barfill=="colors") {barcolor = "group1"; barfill = "group1"} #NG 
-  else if (barfill=="white") barcolor="black"  # ; ifdotcolor = TRUE}
-  else barcolor = barfill
+  # if (is.null(barfill) || barfill=="colors") {barcolor = "group1"; barfill = "group1"} #NG 
+  # else if (barfill=="white") barcolor="black"  # ; ifdotcolor = TRUE}
+  # else barcolor = barfill
   #if (is.null(dotcolor)) dotcolor = "white"
   if (is.null(fontmain)) fontmain=c(14,"bold","black")
   if (is.null(fontxname)) fontxname=c(12,"bold","black")
@@ -83,19 +83,22 @@ cu_plot2 = function(progname,depvar,group1,group2,nlev1,nlev2, g1order, g1name, 
     if (dots==0) 
       p = ggbarplot(df,x="group1",y="depvar",add = addon,
                     add.params=list(binwidth=binwidth,dotsize=dotsize),
-                    color=barcolor, fill="group2", label=letbar, order=g1order,
+                    color="group2", fill="group2", label=letbar, order=g1order,
                     xlab=g1name, ylab=depname, legend=legend, na.rm=F,
-                    size=size, width=width,
-                    position = position_dodge(width=posd),
-                    lab.hjust=0.4)  #lab.vjust=c(1,-0.4,1,1,1,1) need to deal with -ve bars
-    else if(dots==1) { # separate dotplot leads to 2nd legend
-      p = ggbarplot(df,x="group1",y="depvar",add = addon,
-                    color=barcolor, fill="group2", label=letbar, order=g1order,
-                    xlab=g1name, ylab=depname, legend=legend, na.rm=F,
-                    size=size, width=width,
+                    size=size, width=width, orientation=orientation, yscale=yscale,
                     position = position_dodge(width=posd),
                     lab.hjust=0.4) + #lab.vjust=c(1,-0.4,1,1,1,1) need to deal with -ve bars
-        geom_jitter(aes(x=.data$group1,y=.data$depvar,fill=.data$group2, shape=.data$group2),
+      scale_x_discrete(drop=F)+scale_fill_discrete(drop=F)
+    else if(dots==1) { # separate dotplot leads to 2nd legend
+      p = ggpubr::ggbarplot(df,x="group1",y="depvar",add = addon,
+                    add.params=list(binwidth=binwidth,dotsize=dotsize),
+                    color=barcolor, fill="group2", label=letbar, order=g1order,
+                    xlab=g1name, ylab=depname, legend=legend, na.rm=F,
+                    size=size, width=width, orientation=orientation, yscale=yscale,
+                    position = position_dodge(width=posd),
+                    lab.hjust=0.4) + #lab.vjust=c(1,-0.4,1,1,1,1) need to deal with -ve bars
+        scale_x_discrete(drop=F)+scale_fill_discrete(drop=F) +
+      ggplot2::geom_jitter(aes(x=.data$group1,y=.data$depvar,fill=.data$group2, shape=.data$group2),
                     size=dotsize, color = "black", stroke=1.5,
                     position = position_jitterdodge(dodge.width=posd,
                                                     jitter.width=0.4,jitter.height=0)) +
@@ -108,13 +111,14 @@ cu_plot2 = function(progname,depvar,group1,group2,nlev1,nlev2, g1order, g1name, 
     else { # dots > 1 bin points, separate dotplot leads to 2nd legend
       addon=c(addon, "dotplot",binwidth=binwidth,dotsize=dotsize,dotshape=dotshape)
       #cat ("\nbinwidth",binwidth)
-      p = ggbarplot(df,x="group1",y="depvar",add = addon,
-                    add.parms=list(binwidth=binwidth,dotsize=dotsize,dotshape=dotshape),
-                    color=barcolor, fill="group2", label=letbar, order=g1order,
-                    xlab=g1name, ylab=depname, legend=legend, na.rm=F,
-                    size=size, width=width,
-                    position = position_dodge(width=posd),
-                    lab.hjust=0.4)  #lab.vjust=c(1,-0.4,1,1,1,1) need to deal with -ve bars
+      p = ggpubr::ggbarplot(df,x="group1",y="depvar",add = addon,
+                            add.parms=list(binwidth=binwidth,dotsize=dotsize,dotshape=dotshape),
+                            color=barcolor, fill="group2", label=letbar, order=g1order,
+                            xlab=g1name, ylab=depname, legend=legend, na.rm=F,
+                            size=size, width=width,
+                            position = position_dodge2(preserve = "single"),
+      lab.hjust=0.4) + #lab.vjust=c(1,-0.4,1,1,1,1) need to deal with -ve bars
+        scale_x_discrete(drop=F)+scale_fill_discrete(drop=F)
     }
     #cu_plout(p); p
     # cat("\nbefore ggbar")
@@ -180,14 +184,14 @@ cu_plot2 = function(progname,depvar,group1,group2,nlev1,nlev2, g1order, g1name, 
     if (is.null(dotcolor)) dotcolor = ifelse(dots==1, "white", "grey")
     if (dots>0) if (dots==1) 
       p <- p + 
-      geom_jitter(aes(x=.data$group1,y=.data$depvar,fill=.data$group2, shape=.data$group2),
+      ggplot2::geom_jitter(aes(x=.data$group1,y=.data$depvar,fill=.data$group2, shape=.data$group2),
                   color = "black", stroke=1.5,
                   position = position_jitterdodge(dodge.width=posd,
                                                   jitter.width=0.4,jitter.height=0)) +
       scale_shape_manual(values = dotshape)
     else if (barfill=="white")
-      p <- p + geom_jitter(aes(shape=.data$group1,col=.data$group1), size=2,height=0,width=0.05)
-    else p <- p + geom_jitter(color=dotcolor, size=2,height=0,width=0.05)
+      p <- p + ggplot2::geom_jitter(aes(shape=.data$group1,col=.data$group1), size=2,height=0,width=0.05)
+    else p <- p + ggplot2::geom_jitter(color=dotcolor, size=2,height=0,width=0.05)
     # p <- p + scale_shape_manual(values=c(18,18,18))
   }
   # cu_plout(p); p

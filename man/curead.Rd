@@ -4,7 +4,7 @@
 \alias{curead}
 \title{Does a read.table and returns a dataframe object}
 \usage{
-curead(skip = NULL, nrows = -1, maxfaclev = 0, maxvarprint = 20)
+curead(skip = NULL, nrows = -1, maxfaclev = 0, maxvarprint = 30)
 }
 \arguments{
 \item{skip}{=lines to be skipped (default=NULL)}

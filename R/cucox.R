@@ -59,6 +59,7 @@ cucox = function(dsgiven, timnam, depnam, formula, dopredkm=T, doroc=T, docoxkm=
 {
   cuf_apply_defaults(match.call(), environment())
   ds = dsgiven; itim=0; idep = 0
+  timnam = trimws(timnam); depnam = trimws(depnam)
   for (i in 1:length(ds)) {
     if (names(ds[i])==timnam) itim = i
     else if (names(ds[i])==depnam) {ds[,i]=as.integer(ds[,i]); idep=i}
@@ -122,45 +123,19 @@ cucox = function(dsgiven, timnam, depnam, formula, dopredkm=T, doroc=T, docoxkm=
     if (!is.null(varlist))
       stop("\n\nUnestimable predictor(s) (due to perfect correlation with some others):\n",
            varlist,"\nRe-run without the variable(s).\n\n")
-    if (ncoef > 2) { # no need to dredge with just one predictor
-      if (ncoef > 15) message("PROGRAM MAY DISAPPEAR AND NOT RETURN IF TOO MANY PREDICTORS",
-                          "\nIF THIS HAPPENS, USE FEWER THAN 16 PREDICTORS")
-      if (m.min>m.max) m.min=1
-      dredobj = dredge(fitcox, m.lim=c(m.min, m.max), fixed=fixed, subset=subset)
-      nvar = length(dredobj)-6 #always 6?
-      printmax = min(nrow(dredobj), nmodshow)
-      print(dredobj[1:printmax,])
-      if (usemod>printmax) usemod=1
-      npz = dredobj[usemod,nvar+2]; loglz = dredobj[usemod,nvar+3]
-      nonesimp = T
-      for (ir in 1:printmax) {
-        np1 = dredobj[ir,nvar+2]; logl1 = dredobj[ir,nvar+3]
-        if (np1 < npz) {
-          if (nonesimp) {
-            nonesimp = F
-            cat("\n\nLikelihood ratio (LR) tests of chosen ",ifelse(usemod==1,"top",
-                 ifelse(usemod==2,"2nd",ifelse(usemod==3,"3rd",paste(usemod,"th best",sep="")))),
-                " model #",rownames(dredobj[usemod]), " (assuming nesting of smaller models)",sep="")
-          }
-          twolr = 2*(loglz-logl1); ndf = npz-np1; pvalchi = 1-stats::pchisq(twolr,ndf)
-          cat("\nvs #",rownames(dredobj[ir]),": LR, degf, \u03C7\u00B2 p-value",
-              signif(twolr,3),ndf,cu_pval9(pvalchi))
-        }
-      }
-      dredvars = names(dredobj[usemod,2:(1+nvar)])
-      for (i in length(dredvars):1) {
-        if (is.na(dredobj[usemod,(i+1)])) {
-          dredvars = dredvars[-i]
-        }
-      }
-      if (length(dredvars)>0) {
-        fpre = paste("Surv(", timnam, ", ", depnam, ") ~ ", paste(dredvars, collapse="+"),sep="")
-        forla = stats::as.formula(fpre)
-      }
-    }
-    else dredvars = rep(formula,1)
+    if (ncoef > 15) cat("\nPROGRAM MAY DISAPPEAR AND NOT RETURN IF TOO MANY PREDICTORS",
+                        "\nIF THIS HAPPENS, USE FEWER THAN 16 PREDICTORS\n")
+    if (m.min>m.max) {m.min=1; m.max = 99}
+    # cat("\nbefore dredge")
+    dredobj = dredge(fitcox, m.lim=c(m.min, m.max), fixed=fixed, subset=subset)
+    dredvars = cu_dredge(dredobj,ifzeroint=F,nmodshow=nmodshow,usemod=usemod)
+    # cat("\nafter du_dredge:"); print(dredvars)
+    fpre = paste("Surv(", timnam, ", ", depnam, ") ~ ", paste(dredvars,collapse="+"),sep="")
+    forla = as.formula(fpre)
   }
+  else dredvars = rep(formula,1)
   fitcox = coxph(forla, data=dscopy, x=T, weights=wts, na.action = "na.exclude")
+  # print(summary(fitcox))
   zpho = cox.zph(fitcox); nophvn = 0; nophvar = rep(0,1)
   for (i in 1:length(zpho$table[,3])) if (zpho$table[i,3] < 0.2)
     {nophvn = nophvn+1; nophvar[nophvn] = i}

@@ -17,7 +17,7 @@ cu_rep2fac(depvar, group1, group2, Subject, interact = TRUE,
   xangle = NULL, yangle = NULL, orientation = "vertical", posd = NULL,
   binwfac = 30, dotsize = NULL, dotshape = NULL, dotcolor = NULL,
   ftype = NULL, fname = NULL, fscale = NULL, fwidth = NULL,
-  fheight = NULL, dpi = 300, remove = NULL)
+  fheight = NULL, dpi = 300, remove = NULL, fromic = F)
 }
 \arguments{
 \item{depvar}{required: dependent variable}
@@ -129,6 +129,8 @@ cu_rep2fac(depvar, group1, group2, Subject, interact = TRUE,
 \item{dpi}{=300 (default) or set to desired resolution in dpi in file}
 
 \item{remove}{choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")}
+
+\item{fromic}{special not for general use (for cuomics)}
 }
 \value{
 returns nothing
