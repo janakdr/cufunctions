@@ -120,7 +120,7 @@ cu_pvline = function(df,pvpairs,pvalues,nlev1,nlev2,nlevact,
     i = pvpairs[jr]; jg1 = floor(i/pvmod); ig2 = i %% pvmod
     if (jg1 > ig2) {i = jg1; jg1 = ig2; ig2 = i}
     if ((mapinto12[jg1] > 0) & (mapinto12[ig2] > 0)) {
-      pval = pvalues[ig2-1 + (jg1-1)*(nlev-1)]  # pvalues[ig2-1,jg1]
+      pval = pvalues[ig2-1 + (jg1-1)*(nlevposb-1)]  # pvalues[ig2-1,jg1]
       #cat(" pval:",pval)
       if (!is.na(pval)) {
         pval = signif(pval,3)  # pvalues[ig2-1,jg1]

@@ -812,9 +812,11 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
         "\nEach p-value compares groups above and to the left\n\n")
   }
   # cat ("\npvalues:\n"); print(pvalues)
-  nlevboth = nlev1*nlev2  # why not nlevboth12??
+  nlevboth = nlev1*nlev2  # bars are laid out on the full grid, not nlevboth12
   if (!fromic && (plot!="no")) {
-    if (nlevnom == nlevboth) pvalufull = pvalues
+    # expand p-values from the observed combinations to the full grid, so that
+    # every index below is a bar position; absent combinations stay at 1 (NS)
+    if (nlevboth12 == nlevboth) pvalufull = pvalues
     else {
       nm1 = nlevboth-1
       pvalufull = matrix(c(rep(1,nm1*nm1)),nrow=nm1,ncol=nm1)
@@ -827,14 +829,11 @@ cu2way = function(depvar,group1,group2, interact=TRUE, dosimpler=F, partialF=TRU
       }
     }
     # cat ("\npvalufull:\n"); print(pvalufull)
-    mapord = cu_mapor2(g1order,g1names,nlev1,nlev2,nlevnom)
-    #cat ("\npreletbar",nrow(pvalufull),nlevnom)
+    mapord = cu_mapor2(g1order,g1names,nlev1,nlev2,nlevboth) # nlevboth: full grid
+    #cat ("\npreletbar",nrow(pvalufull),nlevboth)
     letbar = cu_letbar(pvalufull,psigcld,mapord,nrow(pvalufull)+1,letleft=letleft,nletbarmax=nletbarmax)
     #noneed: if (psigcld > 0) letbar = cu_letbugfix(letbar,g1name,nlev1,nlev2)
     # cat ("\npostletbar")
-    map1to1 = c(rep(1,nlevboth))
-    for (i in 1:nlevboth) map1to1[i] = i
-    #pvstruc = cu_pvline(df,pvpairs,pvalues,nlev1,nlev2,nlevboth12,
     pvstruc = cu_pvline(df,pvpairs,pvalufull,nlev1,nlev2,nlevboth,
                         mapinto12,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                         letbar,pvypos,pvnshide,pvspill,chpvref,ebars,dots,yscale)

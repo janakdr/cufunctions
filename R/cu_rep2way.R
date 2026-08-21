@@ -115,6 +115,18 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
     cat("\np=",signif(pval,3)," vs model with ",charstr,sep="")
     return(pval)
   }
+  presentcols = function(dfin) { # cu_pvline expects only columns with data,
+    npres = suppressWarnings(as.integer(dfin[1,])-as.integer(dfin[2,])) # n-#miss
+    ifpres = !is.na(npres) & npres > 0     # plus bar position -> column map
+    mapin = rep(0,length(ifpres)); mapin[ifpres] = seq_len(sum(ifpres))
+    return(list(dfin[,ifpres,drop=F], mapin))
+  }
+  pvalwil = function(xv,yv,ifpair) { # NA if a group combination has no data
+    if (ifpair) {ok = !is.na(xv) & !is.na(yv); xv = xv[ok]; yv = yv[ok]}
+    else {xv = xv[!is.na(xv)]; yv = yv[!is.na(yv)]}
+    if (length(xv)<1 || length(yv)<1) return(NA)
+    return(stats::wilcox.test(xv,yv,paired=ifpair,exact=F)$p.value)
+  }
   
   if(is.null(depname)) depname = deparse(substitute(depvar))
   if(is.null(g1name)) g1name = deparse(substitute(group1))
@@ -422,18 +434,27 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
       #print(dss)
       rmw = stats::reshape(dss, direction="wide", idvar="Subject",timevar="group1", v.names="depvar")
       if (!fromic) print(rmw)
-      for (i in 1:nlevm1) {
-        for (j in (i+1):(nlev)) {
-          #print(dss[,i+1]); cat("\nj"); print(dss[,j+1])
-          pvalues[ipo+j] = stats::wilcox.test(rmw[,i+1], rmw[,j+1], paired=T, exact=F)$p.value
+      # going wide lines each subject's repeats up, so the paired tests survive
+      # the missing data that stopped Friedman. Same p-value slots as below.
+      depcol = paste("depvar.",g1names,sep="")
+      for (i2 in 1:gp2) {
+        irow = rmw$group2==g2names[i2]
+        for (i1 in 1:gp11) {  # comparing factor 1 levels
+          for (j1 in (i1+1):gp1) {
+            jpval = nlev12m1*((i1-1)*gp2+i2-1)+(j1-1)*gp2+i2-1
+            pvalues[jpval] =
+              pvalwil(rmw[irow,depcol[i1]], rmw[irow,depcol[j1]], T)
+          }
         }
-        ipo = ipo+nlevm1
       }
     }
     else {
       for (i2 in 1:gp2) {
-        fried = stats::friedman.test(depvar ~ group1 | Subject, ds,
-                              subset=group2 == g2names[i2])
+        i2row = group2 == g2names[i2]  # Subject keeps every level otherwise,
+        dsf = data.frame(depvar = depvar[i2row],   # and Friedman then sees an
+              group1 = droplevels(group1[i2row]),  # incomplete block design
+              Subject = droplevels(factor(Subject)[i2row]))
+        fried = stats::friedman.test(depvar ~ group1 | Subject, dsf)
         fried$data.name = paste(g2name,'=',g2names[i2],":",
                                 depname,"~",g1name, "| Subject")
         if (!fromic) print (fried)
@@ -442,25 +463,24 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
         for (i1 in 1:gp11) {  # comparing factor 1 levels
           for (j1 in (i1+1):gp1) {
             jpval = nlev12m1*((i1-1)*gp2+i2-1)+(j1-1)*gp2+i2-1
-            pvalues[jpval] = stats::wilcox.test(
+            pvalues[jpval] = pvalwil(
               depvar[(group1==g1names[i1])&(group2==g2names[i2])],
-              depvar[(group1==g1names[j1])&(group2==g2names[i2])],
-              paired=T, exact=F)$p.value
+              depvar[(group1==g1names[j1])&(group2==g2names[i2])], T)
             # cat("\n",i1,i2,j1,jpval)
           }
         }
       }
-      for (ipv in 1:nlev12m1) { # rest of p-value matrix
-        i1 = (ipv-1) %/% gp2 + 1;  i2 = (ipv-1) %% gp2 + 1
-        for (jpv in (ipv+1):nlevboth12){
-          jpval = nlev12m1*(ipv-1) + jpv-1
-          if (pvalues[jpval]<0) {
-            j1 = (jpv-1) %/% gp2 + 1;  j2 = (jpv-1) %% gp2 + 1
-            pvalues[jpval] = 
-              stats::wilcox.test(depvar[groupvar==bothnames[jpv]], 
-                depvar[groupvar==bothnames[ipv]], paired=F, exact=F)$p.value
-            # cat("\n",i1,i2,j1,j2,jpval)
-          }
+    }
+    for (ipv in 1:nlev12m1) { # rest of p-value matrix, either way above
+      i1 = (ipv-1) %/% gp2 + 1;  i2 = (ipv-1) %% gp2 + 1
+      for (jpv in (ipv+1):nlevboth12){
+        jpval = nlev12m1*(ipv-1) + jpv-1
+        if (!is.na(pvalues[jpval]) && pvalues[jpval]<0) {
+          j1 = (jpv-1) %/% gp2 + 1;  j2 = (jpv-1) %% gp2 + 1
+          pvalues[jpval] =
+            pvalwil(depvar[groupvar==bothnames[jpv]],
+                    depvar[groupvar==bothnames[ipv]], F)
+          # cat("\n",i1,i2,j1,j2,jpval)
         }
       }
     }
@@ -536,11 +556,14 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
   }
   if (interact) {
     if (mainx==1) {n1 = gp1; n2 = gp2} else {n1 = gp2; n2 = gp1}
+    # groupvar comes from interaction(), so df and pvalues cover the full
+    # gp1*gp2 grid, empty combinations included. cu_pvline wants only the
+    # columns that have data, plus the map from bar position to those columns.
     pvalufull = pvalues; nlevboth = nlevboth12
-    pvstruc = cu_pvline(df,pvpairs,pvalufull,n1,n2,nlevboth,
+    prs = presentcols(df); mapinto12 = prs[[2]]
+    pvstruc = cu_pvline(prs[[1]],pvpairs,pvalufull,n1,n2,nlevboth,
                         mapinto12,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                         letbar,pvypos,pvnshide,pvspill,chpvref,ebars,dots,yscale)
-    # no good if nlevnom < nlev1*nlev2 due to missing combinations
     # cat("\npvstruc,pvlab,letbar:\n")
     # print(pvstruc); print(pvlab,letbar)
     pvdf = pvstruc[[1]]; pvypos = pvstruc[[2]]; pvlab = pvstruc[[3]]
@@ -557,9 +580,11 @@ cu_rep2way = function(ddep,dgp1,dgp2,dsub,depvar, group1, group2, Subject,
     else if (yscale=="log10") ebars = 4  # to get median and iqr
     # if (is.null(pvtipl)) pvtipl = yrange*5e-5
     # cat("\npvlab:",pvlab)
+    # the difference panel has npairsgp1*gp2 bars, not gp1*gp2
     pvalufull = pvalsdiff
-    pvstruc = cu_pvline(ddf,"all",pvalufull,npairsgp1,gp2,nlevboth,
-                        mapinto12,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
+    prsd = presentcols(ddf)
+    pvstruc = cu_pvline(prsd[[1]],"all",pvalufull,npairsgp1,gp2,ndifbar,
+                        prsd[[2]],pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                         NULL,NULL,pvnshide,pvspill,chpvref,ebars,dots,"none")
     pvddf = pvstruc[[1]]; pvyposd = pvstruc[[2]]
     letbard = pvstruc[[5]]; pvtipd = pvtipl #pvstruc[[4]]*5e-5
