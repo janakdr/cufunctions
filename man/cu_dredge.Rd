@@ -2,12 +2,12 @@
 % Please edit documentation in R/cu_dredge.R
 \name{cu_dredge}
 \alias{cu_dredge}
-\title{internal cufunction to do dredge work, called by culogist, cucox, culinreg}
+\title{internal cufunction to do dredge work, called by cucox, culinreg, culogist, curepmeas}
 \usage{
-cu_dredge(regobj, forlag, nmodshow = 16, m.min = 1, m.max = 99,
-  fixed = NULL, subset = as.expression(1))
+cu_dredge(dredobj, ifzeroint = F, nmodshow = 16, usemod = 1,
+  fromic = F)
 }
 \description{
-internal cufunction to do dredge work, called by culogist, cucox, culinreg
+internal cufunction to do dredge work, called by cucox, culinreg, culogist, curepmeas
 }
 \keyword{internal}

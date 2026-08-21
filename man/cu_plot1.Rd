@@ -7,7 +7,7 @@
 cu_plot1(progname, depvar, group1, g1order, g1name, depname, title,
   plot = "bar", linetype = "n", linecolor = "black", linesize = 1,
   letbar = NULL, ebars = 4, dots = 1, barcolor = "black",
-  barfill = "colors", pvdf = NULL, pvypos = NULL, pvstinc = NULL,
+  barfill = "group1", pvdf = NULL, pvypos = NULL, pvstinc = NULL,
   pvlab = "p", pvprefix = "p=", pvsize = 3.5, pvnshide = T,
   pvtipl = 0.005, caption = NULL, legend = "top", size = NULL,
   width = NULL, posd = NULL, xangle = NULL, yangle = NULL,

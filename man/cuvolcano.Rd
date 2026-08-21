@@ -4,16 +4,11 @@
 \alias{cuvolcano}
 \title{Volcano plot}
 \usage{
-cuvolcano(dsomics, gpairs, xdash = 0.5, psig = 0.05, psigmin = 0.2,
-  pfactor = 1, foldmin = NULL, foldmax = NULL, ylim = 5,
-  titlend = "Volcano Plot", ftype = NULL, fname = NULL, fscale = NULL,
-  fwidth = NULL, fheight = NULL, dpi = 300, remove = NULL,
-  suff = NULL)
+cuvolcano(ds, xdash = 0.5, psig = 0.05, psigmin = 0.2, pfactor = 1,
+  foldmin = NULL, foldmax = NULL, ylim = 5, title = "Volcano Plot")
 }
 \arguments{
-\item{dsomics}{data frame from cuomics}
-
-\item{gpairs}{list of group pairs to be compared}
+\item{ds}{data frame with column "varnam" column "fold" and column "pval"}
 
 \item{xdash}{=0.5 (default) to locate dashed vertical lines}
 
@@ -29,31 +24,14 @@ cuvolcano(dsomics, gpairs, xdash = 0.5, psig = 0.05, psigmin = 0.2,
 
 \item{ylim}{=5 (default) for upper limit of graph (-log10(pval))}
 
-\item{titlend}{ending string for plot title (default "Volcano Plot")}
-
-\item{ftype}{=NULL(default)/eps/pdf/jpg/jpeg/tiff/png/emf for output file type}
-
-\item{fname}{=NULL(default) or set to prefix for output file name}
-
-\item{fscale}{=NULL(default) or set to numerical value for scale}
-
-\item{fwidth}{=NULL(default) or set to output file width}
-
-\item{fheight}{=NULL(default) or set to output file height}
-
-\item{dpi}{=300 (default) or set to desired resolution in dpi}
-
-\item{remove}{elements to remove from plot}
-
-\item{suff}{=NULL suffix for file name}
+\item{title}{title for the volcano plot (default "Volcano Plot")}
 }
 \value{
-Called for its side effect of producing volcano plots. Returns
-  invisible \code{NULL}.
+A \code{\link[ggplot2]{ggplot}} object for the volcano plot.
 }
 \description{
 Volcano plot
 }
 \examples{
-cuvolcano(volcomic, c("lean","obese","lean","overwt","obese","overwt"))
+cuvolcano(volc)
 }

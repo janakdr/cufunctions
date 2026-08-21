@@ -15,7 +15,7 @@
 #' @param dots =1 (default), 0 to not display data on graph
 #' @param width numeric value between 0 and 1 specifying box width
 #' @param barcolor ="black" (default) for bar outline color
-#' @param barfill ="lancet" (default) for bar fill color. Use fill="grey" ="black" etc for single color.
+#' @param barfill ="group1" (default) for bar fill color. Use "lancet" "grey" "black" etc for single color.
 #' @param depname =NULL to override name of depvar
 #' @param g1name =NULL to override name of group1
 #' @param g2name =NULL to override name of group2
@@ -101,7 +101,7 @@
 #' @export
 cutable1 = function(ds, group1=NULL, group2=NULL, doAll=T, brief=F, 
               pnorm=.05, sdsamerow=T, compare=F, minimal=F, docorr=F,
-              plot="box", ebars=NULL, dots=1, width=NULL, barcolor="black", barfill="colors",
+              plot="box", ebars=NULL, dots=1, width=NULL, barcolor="black", barfill="group1",
               depname=NULL, g1name=NULL, g2name=NULL, title=NULL,
               g1order=NULL, g2order=NULL, caption=NULL,
               xlab=NULL, ylab=NULL, chariqr=":", charamp ="&", nlevmax=9,
@@ -188,7 +188,8 @@ cutable1 = function(ds, group1=NULL, group2=NULL, doAll=T, brief=F,
           dffnor = cu_table0(depv, groupvar, brief=F, nlevmax=nlevmax, pnorm=pnorm)
           dff = dffnor[[1]];
           #cat ("before pvline")
-          pvstruc = cu_pvline(dff,"all",pvalues,nlev,1,pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
+          pvstruc = cu_pvline(df,pvpairs,pvalues,nlev,1,nlev,
+                              c(1),pvlab,pnosig,psignif,p2stars,p3stars,p4stars,
                               NULL,NULL,T,F,"ref",3,1,"none")
           #cat(" after pvline")
           #print(pvstruc)
@@ -437,8 +438,13 @@ cutable1 = function(ds, group1=NULL, group2=NULL, doAll=T, brief=F,
         }
       }
       if (ncateg==0) {dsnum = ds} else dsnum = ds[,-delist]
-      cormat = rcorr(as.matrix(dsnum))
-      cat("\nCorrelation matrix, followed by p-value matrix\n")
+      cormat = Hmisc::rcorr(as.matrix(dsnum), type="pearson")
+      cat("\nPearson Parametric Correlation matrix,",
+          "followed by Pearson p-value matrix\n")
+      print(cormat)
+      cormat = Hmisc::rcorr(as.matrix(dsnum), type="spearman")
+      cat("\n\nSpearman Nonparametric Correlation matrix,",
+          "followed by Spearman p-value matrix\n")
       print(cormat)
     }
   }

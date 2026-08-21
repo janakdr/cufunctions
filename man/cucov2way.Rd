@@ -5,10 +5,10 @@
 \title{Does two-way analysis of covariance (ancova), all contrasts, and a graph}
 \usage{
 cucov2way(depvar, covar, group1, group2, xs = NULL, interact = T,
-  dosimpler = T, partialF = TRUE, depname = NULL, covname = NULL,
-  g1name = NULL, g2name = NULL, title = NULL, caption = "",
-  g1order = NULL, g2order = NULL, conf.int = 0.95, ebars = 1,
-  dots = 0, color = "color", padj = "none", pbart = 0.05,
+  dosimpler = T, partialF = TRUE, plotcons = "yes", depname = NULL,
+  covname = NULL, g1name = NULL, g2name = NULL, title = NULL,
+  caption = "", g1order = NULL, g2order = NULL, conf.int = 0.95,
+  ebars = 1, dots = 0, color = "color", padj = "none", pbart = 0.05,
   pnorm = 0.05, chariqr = ",", legend = "top", xangle = NULL,
   yangle = NULL, orientation = "vertical", posd = NULL, shape = 16,
   dotcolor = "black", dotsize = 2, linetype = "solid", linesize = 1,
@@ -19,7 +19,8 @@ cucov2way(depvar, covar, group1, group2, xs = NULL, interact = T,
   tickthick = NULL, ticklength = NULL, xticks.by = NULL,
   yticks.by = NULL, titlejust = "center", legheadsize = 12,
   legtextsize = 10, ftype = NULL, fname = NULL, fscale = NULL,
-  fwidth = NULL, fheight = NULL, dpi = 300, remove = NULL)
+  fwidth = NULL, fheight = NULL, dpi = 300, remove = NULL,
+  fromic = F)
 }
 \arguments{
 \item{depvar}{required: dependent variable}
@@ -37,6 +38,8 @@ cucov2way(depvar, covar, group1, group2, xs = NULL, interact = T,
 \item{dosimpler}{=T (default) or F to do or not do cu2way first}
 
 \item{partialF}{=TRUE (default), F or FALSE for no partial F vs simpler models}
+
+\item{plotcons}{="yes" (default), "plot" for just plot, "cons" for just console}
 
 \item{depname}{=NULL to override name of depvar}
 
@@ -147,6 +150,8 @@ cucov2way(depvar, covar, group1, group2, xs = NULL, interact = T,
 \item{dpi}{=300 (default) or set to desired resolution in dpi in file}
 
 \item{remove}{choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")}
+
+\item{fromic}{special not for general use (for cuomics)}
 }
 \value{
 returns nothing

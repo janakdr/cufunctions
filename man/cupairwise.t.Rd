@@ -4,34 +4,13 @@
 \alias{cupairwise.t}
 \title{pairwise.t.test to handle group(s) with just 1 observation
 same arguments as pairwise.t.test, same code (Nov.20) with added:
-\code{for (j in 1:length(s)) \{if (is.na(s[j])) s[j] <- 0\}}}
+for (j in 1:length(s)) {if (is.na(s[j])) s[j] <- 0}}
 \usage{
-cupairwise.t(x, g, p.adjust.method = stats::p.adjust.methods,
-  pool.sd = !paired, paired = FALSE, alternative = c("two.sided", "less",
-  "greater"), ...)
-}
-\arguments{
-\item{x}{a numeric vector of data values}
-
-\item{g}{a factor or character vector specifying groups}
-
-\item{p.adjust.method}{method for adjusting p-values (see stats::p.adjust.methods)}
-
-\item{pool.sd}{logical, if TRUE (default when not paired) use pooled SD}
-
-\item{paired}{logical, if TRUE perform paired tests}
-
-\item{alternative}{character specifying the alternative ("two.sided", "less", "greater")}
-
-\item{...}{additional arguments passed to t.test}
-}
-\value{
-An object of class \code{"pairwise.htest"}, a list with components
-  \code{method}, \code{data.name}, \code{p.value} (matrix of p-values), and
-  \code{p.adjust.method}.
+cupairwise.t(x, g, p.adjust.method = p.adjust.methods, pool.sd = !paired,
+  paired = FALSE, alternative = c("two.sided", "less", "greater"), ...)
 }
 \description{
 pairwise.t.test to handle group(s) with just 1 observation
 same arguments as pairwise.t.test, same code (Nov.20) with added:
-\code{for (j in 1:length(s)) \{if (is.na(s[j])) s[j] <- 0\}}
+for (j in 1:length(s)) {if (is.na(s[j])) s[j] <- 0}
 }

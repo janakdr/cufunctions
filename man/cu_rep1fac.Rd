@@ -16,7 +16,7 @@ cu_rep1fac(depvar, groupvar, Subject, scale = "frequency", ebars = 1,
   orientation = "vertical", posd = NULL, binwfac = 30, dotsize = NULL,
   dotshape = NULL, dotcolor = NULL, ftype = NULL, fname = NULL,
   fscale = NULL, fwidth = NULL, fheight = NULL, dpi = 300,
-  remove = NULL)
+  remove = NULL, fromic = F)
 }
 \arguments{
 \item{depvar}{required: dependent variable}
@@ -116,6 +116,8 @@ cu_rep1fac(depvar, groupvar, Subject, scale = "frequency", ebars = 1,
 \item{dpi}{=300 (default) or set to desired resolution in dpi in file}
 
 \item{remove}{choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")}
+
+\item{fromic}{special not for general use (for cuomics)}
 }
 \value{
 returns nothing

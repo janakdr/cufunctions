@@ -21,7 +21,8 @@
 #' @param fheight =NULL(default) or set to numerical value for plot height
 #' @param dpi =300 (default) or set to desired resolution in dpi in file
 #' @param remove choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")
-#' @return returns nothing
+#' @param fromic special not for general use (for cuomics)
+#' @return returns ??????
 #' @examples
 #' culinreg(NEJM, "tcstudy", "tcpre+tgpre+Diet")
 #' @importFrom car avPlots
@@ -30,10 +31,11 @@ culinreg = function(dsgiven, depnam, formula,
                   weights=NULL, printfit=F, ndecfit=2, dodredge=T, usemod=1,
                   nmodshow=16, m.min=1, m.max=99, fixed=NULL, subset=as.expression(1),
                   fitasx=T,ftype=NULL,fname=NULL,fscale=NULL,fwidth=NULL,
-                  fheight=NULL, dpi=300, remove=NULL)
+                  fheight=NULL, dpi=300, remove=NULL, fromic=F)
 {
   cuf_apply_defaults(match.call(), environment())
-  ds = dsgiven; idep = 0
+  ds = dsgiven; idep = 0; depnam = trimws(depnam)
+  # cat("\ndepnam,formula:",depnam,"'",formula,"'")
   for (i in 1:length(ds)) {
     if (names(ds[i])==depnam) idep=i
   }
@@ -41,7 +43,9 @@ culinreg = function(dsgiven, depnam, formula,
   if (!is.numeric(ds[,idep])) stop("\n\nDependent variable not numeric:",depnam,". Did you want culogist?\n\n")
   if (is.null(formula)) stop("\n\nFormula missing for model\n\n")
   dscopy = data.frame(A=ds[,idep], stringsAsFactors = F)
+  # cat("\nformula:",formula)
   varnams = cu_parsexp(formula); vlist = c(idep)
+  # cat("\nvarnams:"); print(varnams)
   ndscol = 1; ifzeroint = F; colnames(dscopy)[1] = depnam
   for (iv in 1:length(varnams)) {
     vnam = varnams[iv]; jv = 0
@@ -57,6 +61,7 @@ culinreg = function(dsgiven, depnam, formula,
       # print(ds[,nindep])
     }
   }
+  # cat("\nndscol,vlist:",ndscol); print(vlist)
   if (ndscol==1) stop("\n\nmodel formula has no predictors:",formula)
   dsnomiss = stats::na.omit(dscopy)
   dscorr = dsnomiss
@@ -68,8 +73,10 @@ culinreg = function(dsgiven, depnam, formula,
              ". Re-run without it.\n\n")
     if (is.factor(xvar)) dscorr[,jv] = as.numeric(xvar)
   }
-  cat("\nPairwise correlations and P-values among the variables:\n")
-  print(rcorr(as.matrix(dscorr)))
+  if (!fromic) {
+    cat("\nPairwise correlations and P-values among the variables:\n")
+    print(rcorr(as.matrix(dscorr)))
+  }
   fpre = paste(depnam, "~", formula)
   forla = stats::as.formula(fpre)
   if (dodredge && ndscol>2) {
@@ -78,55 +85,65 @@ culinreg = function(dsgiven, depnam, formula,
     sumfit$call = paste("lm(formula = ", fpre,
         ifelse(ifzeroint," (zero intercept)",""), ", data=",
         deparse(substitute(dsgiven)),", na.action = 'na.fail')",sep="")
-    print(sumfit)
-    coefvec = fitlm$coefficients; ncoef = length(coefvec)
+    coefvec = sumfit$coefficients; ncoef = nrow(coefvec)
+    # print(coefvec); cat("\nncoef:",ncoef)
+    if (fromic) {
+      lenrep = 2*ncoef+7; jrepo = 8
+      repout = vector(mode="character",length=lenrep)
+      repn = rep("??",lenrep); repn[1] = "Variable"
+      repn[2] = "p-value";   repn[3] = "NP"
+      repn[4] = "NDF";       repn[5] = "Resid Std Err"
+      repn[6] = "R-squared"; repn[7] = "Adj.R-sq"
+    }
+    else print(sumfit)
     varlist = as.null("x")
     for (i in 1:ncoef) {
-      if (is.na(coefvec[i])) varlist = c(varlist,paste(names(coefvec)[i]," "))
+      namvar = names(coefvec[,1])[i] # ; cat("\n",i,":",namvar)
+      if (is.na(coefvec[i])) varlist = c(varlist,paste(namvar," "))
+      if (fromic) 
+        {repn[jrepo]=namvar; repn[jrepo+1]="pval"; jrepo=jrepo+2}
     }
     if (!is.null(varlist))
       stop("\n\nUnestimable predictor(s) (due to perfect correlation with some others):\n",
            varlist,"\nRe-run without the variable(s).\n\n")
-    if (ncoef > 15) message("PROGRAM MAY DISAPPEAR AND NOT RETURN IF TOO MANY PREDICTORS",
-                        "\nIF THIS HAPPENS, USE FEWER THAN 16 PREDICTORS")
-    if (m.min>m.max) m.min=1
-    dredobj = dredge(fitlm, m.lim=c(m.min, m.max), fixed=fixed, subset=subset)
-    nvar = length(dredobj)-6+ifelse(ifzeroint,1,0) #always 6?
-    #cat("\n",nvar,dredobj[1,nvar+2])
-    printmax = min(nrow(dredobj), nmodshow)
-    print(dredobj[1:printmax,])
-    if (usemod>printmax) usemod=1
-    npz = dredobj[usemod,nvar+2]; loglz = dredobj[usemod,nvar+3]
-    nonesimp = T
-    for (ir in 1:printmax) {
-      np1 = dredobj[ir,nvar+2]; logl1 = dredobj[ir,nvar+3]
-      if (np1 < npz) {
-        if (nonesimp) {
-          nonesimp = F
-          cat("\n\nLikelihood ratio (LR) tests of chosen ",ifelse(usemod==1,"top",
-                ifelse(usemod==2,"2nd",ifelse(usemod==3,"3rd",paste(usemod,"th best",sep="")))),
-              " model #",rownames(dredobj[usemod]), " (assuming nesting of smaller models)",sep="")
-        }
-        twolr = 2*(loglz-logl1); ndf = npz-np1; pvalchi = 1-stats::pchisq(twolr,ndf)
-        cat("\nvs #",rownames(dredobj[ir]),": LR, degf, \u03C7\u00B2 p-value",
-            signif(twolr,3),ndf,cu_pval9(pvalchi))
-      }
-    }
-    i01 = ifelse(ifzeroint,0,1) 
-    ib = i01+1; ie = i01+nvar
-    dredvars = names(dredobj[usemod,ib:ie])
-    for (i in length(dredvars):1) {
-      if (is.na(dredobj[usemod,(i+i01)])) {
-        dredvars = dredvars[-i]
-      }
-    }
-    if (length(dredvars)>0) {
-      fpre = paste(depnam, "~", paste(dredvars, collapse="+"))
-      if (ifzeroint) fpre = paste(fpre,"+0")
-      forla = stats::as.formula(fpre)
-    }
+    if (!fromic) 
+    if (ncoef > 15) cat("\nPROGRAM MAY DISAPPEAR AND NOT RETURN IF TOO MANY PREDICTORS",
+                        "\nIF THIS HAPPENS, USE FEWER THAN 16 PREDICTORS\n")
+    if (m.min>m.max) {m.min=1; m.max = 99}
+    # cat("\nbefore dredge") 
+    # suppressMessages to avoid Fixed term is "(Intercept)"
+    dredobj = suppressMessages(dredge(fitlm, m.lim=c(m.min, m.max), fixed=fixed, subset=subset))
+    dredvars = cu_dredge(dredobj, ifzeroint=F,nmodshow=nmodshow,usemod=usemod,fromic=fromic)
+    fpre = paste(depnam, "~", paste(dredvars, collapse="+"))
+    if (ifzeroint) fpre = paste(fpre,"+0")
+    forla = stats::as.formula(fpre)
   }
   fitlm = stats::lm(forla, data=dscopy, na.action = "na.exclude", y=T)
+  sumfit = summary(fitlm)
+  if (fromic) {
+    repout = rep(" ",lenrep); repout[1] = depnam
+    fstat = sumfit$fstatistic
+    repout[2] = pf(fstat[1],fstat[2],fstat[3],lower.tail=F)
+    repout[3] = fstat[[2]]; repout[4] = fstat[[3]]
+    repout[5] = sumfit$sigma; repout[6] = sumfit$r.squared
+    repout[7] = sumfit$adj.r.squared
+    # print(repout)
+    coeffs = sumfit$coefficients; nvbest = nrow(coeffs)
+    # print(coeffs)
+    # cat("\nnvbest,np:",nvbest,as.numeric(repout[3]))
+    if (nvbest-1 != repout[3]) 
+      stop("nvbest!=np+1:",nvbest,repout[3])
+    for (jp in 1:nvbest) { 
+      # repn order as in formula; dredge alphabetical
+      namvar = names(coeffs[,1])[jp]
+      for (jr in 8:lenrep) if (namvar==repn[jr]) break
+      if (jr >= lenrep) stop("\nnot in formula:",namvar)
+      else {repout[jr]=coeffs[jp,1]; repout[jr+1]=coeffs[jp,4]}
+    }
+    # print(repout)
+    names(repout) = repn  #; print(repout)
+    return(repout)
+  }
   if (printfit) {
     cat ("\n",depnam," Observed and Fitted values for all subjects\n",sep="")
     ndecfit = min(5,max(0,ndecfit))
@@ -147,7 +164,6 @@ culinreg = function(dsgiven, depnam, formula,
   avPlots(fitlm) #avPlots returns coordinates, so can't print object
   cu_plout(fitlm,"culinreg", avplots=T, ftype=ftype, fname=fname, scale=fscale,
            width=fwidth, height=fheight, dpi=dpi, remove=remove) 
-  sumfit = summary(fitlm)
   sumfit$call = paste("lm(formula = ", fpre, 
     ifelse(ifzeroint," (zero intercept)",""), ", data=",
     deparse(substitute(dsgiven)),", na.action = 'na.exclude')",sep="")

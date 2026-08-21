@@ -7,26 +7,26 @@
 cu2way(depvar, group1, group2, interact = TRUE, dosimpler = F,
   partialF = TRUE, ordinal = NULL, scale = "frequency", ebars = 0,
   dots = 0, plot = "bar", ytrans = "none", barcolor = "black",
-  barfill = "colors", casecontrol = F, maxfor2 = 5, g1order = NULL,
+  barfill = "group2", casecontrol = F, maxfor2 = 5, g1order = NULL,
   g2order = NULL, psigcld = 0, conf.int = 0.95, depname = NULL,
   g1name = NULL, g2name = NULL, title = NULL, caption = NULL,
-  minimal = F, padj = "none", pbart = 0.01, pnorm = 0.01,
-  chariqr = ":", charamp = "&", pvpairs = "std", pvypos = NULL,
-  pvstinc = 0.05, pvlab = "p", pvprefix = "p=", pvsize = NULL,
-  chpvref = "ref", pvspill = F, pnosig = 0.2, psignif = 0.05,
-  p2stars = 0.01, p3stars = 0.001, p4stars = 1e-04, pvnshide = T,
-  pvtipl = 0.01, doAll = T, linetype = "n", linesize = 1,
-  linecolor = "red", legend = "top", size = NULL, width = NULL,
-  yscale = "none", letleft = T, nletbarmax = 3, xangle = NULL,
-  yangle = NULL, orientation = "vertical", posd = NULL, binwfac = 30,
-  dotsize = NULL, dotshape = NULL, theme = "bw", fontfamily = "sans",
-  ymin = NA, ymax = NA, fontmain = NULL, fontxname = NULL,
-  fontyname = NULL, fontxticks = NULL, fontyticks = NULL,
-  axiscolor = NULL, tickcolor = NULL, axisthick = NULL,
-  tickthick = NULL, ticklength = NULL, xticks.by = NULL,
-  yticks.by = NULL, titlejust = "center", legheadsize = 12,
-  legtextsize = 10, ftype = NULL, fname = NULL, fscale = NULL,
-  fwidth = NULL, fheight = NULL, dpi = 300, remove = NULL)
+  padj = "none", pbart = 0.01, pnorm = 0.01, chariqr = ":",
+  charamp = "&", pvpairs = "std", pvypos = NULL, pvstinc = 0.05,
+  pvlab = "p", pvprefix = "p=", pvsize = NULL, chpvref = "ref",
+  pvspill = F, pnosig = 0.2, psignif = 0.05, p2stars = 0.01,
+  p3stars = 0.001, p4stars = 1e-04, pvnshide = T, pvtipl = 0.01,
+  doAll = T, linetype = "n", linesize = 1, linecolor = "red",
+  legend = "top", size = NULL, width = NULL, yscale = "none",
+  letleft = T, nletbarmax = 3, xangle = NULL, yangle = NULL,
+  orientation = "vertical", posd = NULL, binwfac = 30, dotsize = NULL,
+  dotshape = NULL, theme = "bw", fontfamily = "sans", ymin = NA,
+  ymax = NA, fontmain = NULL, fontxname = NULL, fontyname = NULL,
+  fontxticks = NULL, fontyticks = NULL, axiscolor = NULL,
+  tickcolor = NULL, axisthick = NULL, tickthick = NULL,
+  ticklength = NULL, xticks.by = NULL, yticks.by = NULL,
+  titlejust = "center", legheadsize = 12, legtextsize = 10,
+  ftype = NULL, fname = NULL, fscale = NULL, fwidth = NULL,
+  fheight = NULL, dpi = 300, remove = NULL, fromic = F)
 }
 \arguments{
 \item{depvar}{required: variable being analyzed}
@@ -55,7 +55,7 @@ cu2way(depvar, group1, group2, interact = TRUE, dosimpler = F,
 
 \item{barcolor}{="black" (default) for bar outline color}
 
-\item{barfill}{="lancet" (default) for colors by group ("lancet" for 2 factors, other journal options "aaas", "jco", "uchicago", "npg"}
+\item{barfill}{="group2" (default) for colors by group}
 
 \item{casecontrol}{=F (default)/T if depvar has 2 levels control and case}
 
@@ -78,8 +78,6 @@ cu2way(depvar, group1, group2, interact = TRUE, dosimpler = F,
 \item{title}{=NULL to override plot title}
 
 \item{caption}{=NULL (default)/"yes"/"caption text" to get caption ("yes" to list n's)}
-
-\item{minimal}{=F (default)/T for minimal console output and no graph}
 
 \item{padj}{="none"(default), p-value adjustment for multiple comparisons, can be "bonferroni", "holm")}
 
@@ -206,6 +204,8 @@ cu2way(depvar, group1, group2, interact = TRUE, dosimpler = F,
 \item{dpi}{=300 (default) or set to desired resolution in dpi in file}
 
 \item{remove}{choose from =c("xlab","ylab","x.text","y.text","x.ticks","y.ticks","grid","x.grid","y.grid","axis","x.axis","y.axis")}
+
+\item{fromic}{special not for general use (for cuomics)}
 }
 \value{
 returns nothing

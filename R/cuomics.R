@@ -11,80 +11,74 @@
 #' attach(NEJM)
 #' cuomics("1way", NEJM, "tcstudy", "hcchange", file.path(d, "tchc1w"), Diet)
 #' cuomics("2way", NEJM, "tcstudy", "hcchange", file.path(d, "tchc2w"), Diet, sex)
+#' cuomics("repmeas", delong, "TC", "TG", "Diet","sex",idnam="Subj", file.path(d, "tctgrep"))
 #' # TODO(sekhar): fix these examples, they hit "stop" case below
 #' \dontrun{
 #' cuomics("cov1way", NEJM, "tcstudy", "hcchange", file.path(d, "tchccov1"), tcpre, Diet)
 #' cuomics("cov2way", NEJM, "tcstudy", "hcchange", file.path(d, "tchccov2"), tcpre, Diet, sex)
 #' cuomics("scatter", NEJM, "tcstudy", "hcchange", file.path(d, "tchcscat"), tcpre)
+#' cuomics("linreg", NEJM, "tcstudy", "hcchange", file.path(d, "tchcscat"), "tcpre+tgpre+hcpre+sex")
 #' }
 #' detach(NEJM)
-#' # TODO: requires fix-cuomics-normvisit branch to be merged
-#' \dontrun{
-#' attach(delta)
-#' cuomics("repmeasw", delta, "TC", "TG", file.path(d, "tctgrep"), "Diet", "sex")
-#' detach(delta)
 #' }
 #' @export
 cuomics = function(funcname, dsgiven, dnamf, dnaml, fnom, ...)
 {
   cuf_apply_defaults(match.call(), environment())
-  funcpos = c("1way", "2way","cov1way","cov2way","scatter","repmeasl","repmeasw")
+  funcpos = c("1way", "2way","cov1way","cov2way","scatter","linreg","repmeas")
   if (!is.character(funcname)) stop ("function name must be in quotes")
+  funcname = trimws(funcname)
   if (substr(funcname,1,2)=="cu") funcname = substr(funcname,3,10)
   ifun = 1; nfuncpos = length(funcpos)
   while (ifun<=nfuncpos) {
     if (funcname == funcpos[ifun]) break
     ifun = ifun+1
   }
-  if (ifun > nfuncpos) stop ("function name must be one of ",funcpos[1]," ",
-    funcpos[2]," ",funcpos[3]," ",funcpos[4]," ",funcpos[5]," ",funcpos[6]," ",
-    funcpos[7])
+  if (ifun > nfuncpos) stop ("function name <",funcname,
+    "> no good.\nMust be one of ",funcpos[1]," ",funcpos[2]," ",funcpos[3],
+    " ",funcpos[4]," ",funcpos[5]," ",funcpos[6]," ",funcpos[7])
+  dnamf = trimws(dnamf); dnaml = trimws(dnaml)
   if (dnamf == dnaml) stop("\nfirst and last variables same:",
     '"',dnamf,'"  "',dnaml,'"\nIf only one, just run', funcname)
-  # print(fnom)
+  rmwall = NULL # used by only repmeas
   fnom = paste(fnom,ifelse(fnom == "","","-"),"cuomics.csv",sep="")
   # print(fnom)
-  ncols = length(dsgiven); namlist = c()
-  rmwall = NULL # used by only repmeas
-  if (ifun < nfuncpos) dvardot = dnamf # not repmeas wide 
-  else {dvardot = paste(dnamf,".",sep=""); dvarnc1 = nchar(dnamf)+1}
-  for (i in 1:ncols) {
-    if (ifun < nfuncpos) dvartest = names(dsgiven[i])
-    else dvartest = substr(names(dsgiven[i]),1,dvarnc1)
-    # cat("\ndvardot,test,namlist:",dvardot,",",dvartest,",",namlist[1],">")
-    if (dvartest==dvardot)
-      if (is.null(namlist)) {
-        ilocb = i-1 # used by all but repmeas
-        namlist = c(dnamf) #; cat("\nnamlist:",namlist)
-        if (dnamf == dnaml) {message("Running ",funcname," just once:"); break}
-        if (ifun < nfuncpos) dvardot = dnaml
-        else {dvardot = paste(dnaml,".",sep=""); dvarnc1 = nchar(dnaml)+1}
-      }
-    else {namlist = c(namlist,dnaml); break}
-    else if (!is.null(namlist)) { #between first and last
-      if (ifun < nfuncpos) dnami = names(dsgiven[i])
-      else {
-        dnami = names(dsgiven[i])
-        if((jdot=cu_index(dnami,".")) > 0) dnami = substr(dnami,1,jdot-1)
-      }
-      if (!(dnami %in% namlist)) namlist = c(namlist,dnami)
-      # cat("\ndnami,namlist",dnami,",",namlist,">\n")
+  locvar = c(); dnamfl = dnamf; ifbetw = F
+  for (i in 1:length(dsgiven)) {
+    dnamtrim = trimws(names(dsgiven[i]))
+    # cat("\ndnamf,locvar:",dnamfl,",",locvar[1],">")
+    if (ifbetw || (dnamtrim==dnamfl)) {
+      if (!is.numeric(dsgiven[,i])) 
+        message("Variable <",dnamtrim,"> non-numeric, so skipping\n")
+      else if (is.null(locvar)) {locvar = c(i); dnamfl = dnaml }
+      else locvar = c(locvar,i)
+      ifbetw = T
+      if (dnamtrim==dnaml) break # found dnaml, done
     }
   }
-  # cat ("\ndvardot,dvartest,i,namlist",dvardot,"'",dvartest,"'",i,namlist)
-  if (is.null(namlist)) 
-    stop("\nNo variable name begins with <",dvardot,"> Check and re-run\n", sep="")
-  nvartodo = length(namlist)
-  # cat("\nnvartodo,namlist",nvartodo,namlist)
-  if (namlist[nvartodo] != dnaml)
-    stop("\nNo variable name begins with <",dnaml,".> Check and re-run\n", sep="")
-  for (ivar in 1:nvartodo) { # test if continuous, skip if not??
-    depname = namlist[ivar]
-    if (ifun==1) repout = cu1way(dsgiven[,ilocb+ivar], ..., depname=depname,minimal=T)
-    else if (ifun==2) repout = cu2way(dsgiven[,ilocb+ivar], ..., depname=depname,minimal=T)
-    else if (ifun>=nfuncpos-1) {
-      repmret = curepmeas(dsgiven, depname, ..., rmwall=rmwall, minimal=T)
+  if (!ifbetw) stop("No variable named <",dnamf,
+                    "> Check and re-run", sep="")
+  if (dnamtrim!=dnaml) stop("No variable named <",dnaml,
+              "> after <",dnamf,"> Check and re-run\n", sep="")
+  if (is.null(locvar)) stop("\nNo numeric variable from <",dnamf,
+                    "> to <",dnaml,"> Check and re-run\n", sep="")
+  if (length(locvar)==1) message("Running ",funcname," just once:",locvar[1])
+  nvartodo = length(locvar)
+  # cat("\nlocvar:"); print(locvar)
+  # cat("\ni,nvartodo,locvar:",i,nvartodo,locvar)
+  for (ivar in 1:nvartodo) {
+    iloc = locvar[ivar]; depname = trimws(names(dsgiven[iloc]))
+    if (ifun==1) repout = cu1way(dsgiven[,iloc], ..., depname=depname,fromic=T)
+    else if (ifun==2) repout = cu2way(dsgiven[,iloc], ..., depname=depname,fromic=T)
+    else if (ifun==3) repout = cucov1way(dsgiven[,iloc], ..., depname=depname,fromic=T)
+    else if (ifun==4) repout = cucov2way(dsgiven[,iloc], ..., depname=depname,fromic=T)
+    else if (ifun==5) repout = cuscatter(dsgiven[,iloc], ..., yname=depname,fromic=T)
+    else if (ifun==6) repout = culinreg(dsgiven,depname, ..., fromic=T)
+        # to understand: depname=depname at the end screws up arg list in linreg
+    else if (ifun==nfuncpos) {
+      repmret = curepmeas(dsgiven, depname, ..., rmwall=rmwall, fromic=T)
       repout = repmret[[1]]; rmwall = repmret[[2]]
+      normvisit = repmret[[3]]; normway = repmret[[4]]
     }
     else stop("\nneed code for ifun=",ifun," '",funcname,"'",sep="")
     if (ivar==1) {
@@ -95,15 +89,17 @@ cuomics = function(funcname, dsgiven, dnamf, dnaml, fnom, ...)
     }
     else 
       if (lenrep != length(repout)) 
-        message(ivar," ",namlist[ivar]," has different size ",
+        message(ivar," ",depname," has different size ",
             length(repout)," not ",lenrep)
     # print(repout); print(lenrep); print(repmat)
-    # for (j in 1:lenrep) repmat[ivar,j] = repout[2,j]
-    repmat[ivar,] = repout
+    # cat("\nrepmat:"); str(repmat); cat("\nrepout:"); str(repout)
+    # for (j in 1:lenrep) repmat[ivar,j] = repout[j]
+    repmat[ivar,] = repout; 
+    # cat("\nrepmat:"); str(repmat)
     # print(repmat)
   }
   #print(repmat)
-  if (ifun>=nfuncpos-1) {
+  if (ifun==nfuncpos) {
     if (is.null(repout)) message("No results. Only one visit?")
     else utils::write.csv(repmat,file=fnom, row.names=F)
     if (normvisit > 0) {
@@ -113,5 +109,4 @@ cuomics = function(funcname, dsgiven, dnamf, dnaml, fnom, ...)
     }
   }
   else utils::write.csv(repmat, file=fnom, row.names=F)
-
 }

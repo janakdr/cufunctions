@@ -63,7 +63,7 @@ culogist = function(dsgiven, depnam, formula, xs=NULL, ordinal=NULL,
      paste("polr(formula =", depnam, "~", formula, 
            ", method=logistic,na.action='na.fail',Hess=T)", callwt,sep="")))
   }
-  ds = dsgiven; idep = 0; startg = start
+  ds = dsgiven; idep = 0; startg = start; depnam = trimws(depnam)
   for (i in 1:length(ds)) {
     if (names(ds[i])==depnam) 
     {depvar=as.factor(ds[,i]); ds[,i]=depvar; idep=i}
@@ -142,8 +142,8 @@ culogist = function(dsgiven, depnam, formula, xs=NULL, ordinal=NULL,
   #        error = function(e){print("Advice on getting guesses"); erflag=TRUE})
   #tryCatch(summary(polr()))...
   if (dodredge) {
-    #cat ("\n",twolev); print(forla); print(dsnomiss)
-    if (twolev) LRobj = stats::glm(forla, family=stats::binomial(link=logitlog), start=start, data=dsnomiss, na.action="na.fail", weights=wts)
+    #cat ("\n",twolev); print(forla); print(dsnomiss)"
+    if (twolev) LRobj = stats::glm(forla, family=stats::binomial(link="logit"), start=start, data=dsnomiss, na.action="na.fail", weights=wts)
     else LRobj = polr(forla, dsnomiss, method="logistic", Hess=T, na.action="na.fail", weights=wts)
     sumglm = summary(LRobj)
     coefvec = LRobj$coefficients; ncoef = length(coefvec)
@@ -158,43 +158,20 @@ culogist = function(dsgiven, depnam, formula, xs=NULL, ordinal=NULL,
       if (!is.null(varlist))
         stop("\n\nUnestimable predictor(s) (due to perfect correlation with some others):\n",
              varlist,"\nRe-run without the variable(s).\n\n")
-      if (ncoef > 15) message("PROGRAM MAY DISAPPEAR AND NOT RETURN IF TOO MANY PREDICTORS",
-                          "\nIF THIS HAPPENS, USE FEWER THAN 16 PREDICTORS")
-      if (m.min>m.max) m.min=1
+      if (ncoef > 15) cat("\nPROGRAM MAY DISAPPEAR AND NOT RETURN IF TOO MANY PREDICTORS",
+                          "\nIF THIS HAPPENS, USE FEWER THAN 16 PREDICTORS\n")
+      if (m.min>m.max) {m.min=1; m.max = 99}
+      # cat("\nbefore dredge")
       dredobj = dredge(LRobj, m.lim=c(m.min, m.max), fixed=fixed, subset=subset)
-      nvar = length(dredobj)-6 #always 6?
-      printmax = min(nrow(dredobj), nmodshow)
-      print(dredobj[1:printmax,]) # always prints preamble with "call" and footnote about ranking
-      if (usemod>printmax) usemod=1
-      npz = dredobj[usemod,nvar+2]; loglz = dredobj[usemod,nvar+3]
-      nonesimp = T
-      for (ir in 1:printmax) {
-        np1 = dredobj[ir,nvar+2]; logl1 = dredobj[ir,nvar+3]
-        if (np1 < npz) {
-          if (nonesimp) {
-            nonesimp = F
-            cat("\n\nLikelihood ratio (LR) tests of chosen ",ifelse(usemod==1,"top",
-                 ifelse(usemod==2,"2nd",ifelse(usemod==3,"3rd",paste(usemod,"th best",sep="")))),
-                " model #",rownames(dredobj[usemod]), " (assuming nesting of smaller models)",sep="")
-          }
-          twolr = 2*(loglz-logl1); ndf = npz-np1; pvalchi = 1-stats::pchisq(twolr,ndf)
-          cat("\nvs ",rownames(dredobj[ir]),": LR, degf, \u03C7\u00B2 p-value ",
-              signif(twolr,3),", ",ndf,", ",cu_pval9(pvalchi),sep="")
-        }
-      }
-      dredvars = names(dredobj[usemod,2:(1+nvar)]) # names returns NULL if nvar=1
-      # print(dredvars)
-      for (i in length(dredvars):1) {
-        if (is.na(dredobj[usemod,(i+1)])) dredvars = dredvars[-i]
-      }
+      dredvars = cu_dredge(dredobj, ifzeroint=F,nmodshow=nmodshow,usemod=usemod)
       if (length(dredvars)>0) { #redo given model if dredge crashes?
         formula = paste(depnam, paste(dredvars, collapse="+"), sep=" ~ ")
         forla = stats::as.formula(formula)
       }
-      if (length(dredvars)<nvar) {
+      if (length(dredvars)<ncoef-1) { # does ncoef=nvar+1 for full model?
         if (!is.null(startg)) {
           message("Given start values ignored for final model. If no convergence,",
-              "\n   rerun with just final model and appropriate start values.")
+                  "\n   rerun with just final model and appropriate start values.")
           start = NULL; 
         }
         if (logitlog=="log") {start = NULL; start = getstartRR()}
